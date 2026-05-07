@@ -8,14 +8,8 @@ from girlsgirl.web.deps import settings
 router = APIRouter()
 
 
-@router.get("/healthz")
-def healthz() -> dict:
-    return {"ok": True}
-
-
-@router.get("/mail-status")
-def mail_status(s: Settings = Depends(settings)) -> dict:
-    """Non-secret hint for production debugging: is outbound mail configured?"""
+def _mail_summary(s: Settings) -> dict[str, bool | str]:
+    """Non-secret outbound-mail hints for production debugging."""
 
     if s.gmail_address and s.gmail_app_password and s.gmail_app_password.strip():
         transport = "gmail"
@@ -28,6 +22,28 @@ def mail_status(s: Settings = Depends(settings)) -> dict:
         "can_send": transport != "none",
         "admin_email_configured": bool(str(s.admin_email).strip()),
     }
+
+
+def _health_payload(s: Settings) -> dict:
+    return {"ok": True, "mail": _mail_summary(s)}
+
+
+@router.get("/healthz")
+def healthz(s: Settings = Depends(settings)) -> dict:
+    return _health_payload(s)
+
+
+@router.get("/api/healthz")
+def healthz_under_api_prefix(s: Settings = Depends(settings)) -> dict:
+    """Same as /healthz — some Vercel setups only route /api/* to this function."""
+
+    return _health_payload(s)
+
+
+@router.get("/mail-status")
+@router.get("/api/mail-status")
+def mail_status(s: Settings = Depends(settings)) -> dict:
+    return _mail_summary(s)
 
 
 __all__ = ["router"]

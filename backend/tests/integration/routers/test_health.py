@@ -5,7 +5,10 @@ def test_healthz(client_factory) -> None:  # type: ignore[no-untyped-def]
     client = client_factory()
     resp = client.get("/healthz")
     assert resp.status_code == 200
-    assert resp.json() == {"ok": True}
+    body = resp.json()
+    assert body["ok"] is True
+    assert body["mail"]["transport"] == "none"
+    assert body["mail"]["can_send"] is False
 
 
 def test_mail_status(client_factory) -> None:  # type: ignore[no-untyped-def]
@@ -16,3 +19,13 @@ def test_mail_status(client_factory) -> None:  # type: ignore[no-untyped-def]
     assert body["transport"] == "none"
     assert body["can_send"] is False
     assert body["admin_email_configured"] is True
+
+
+def test_healthz_and_mail_status_under_api_prefix(client_factory) -> None:  # type: ignore[no-untyped-def]
+    client = client_factory()
+    hz = client.get("/api/healthz")
+    assert hz.status_code == 200
+    assert hz.json()["ok"] is True
+    ms = client.get("/api/mail-status")
+    assert ms.status_code == 200
+    assert ms.json()["transport"] == "none"
