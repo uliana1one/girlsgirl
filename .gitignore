@@ -5,12 +5,16 @@
 __pycache__/
 *.py[cod]
 *.pyo
+*.egg-info/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .coverage
 coverage.xml
 htmlcov/
+
+# Archives
+*.zip
 
 # Env files (never commit secrets)
 .env
