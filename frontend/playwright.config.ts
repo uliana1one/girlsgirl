@@ -31,15 +31,23 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], channel: "chromium" },
     },
   ],
-  webServer: {
-    command: `pnpm dev --port ${PORT}`,
-    url: baseURL,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-    env: {
-      NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: "test-anon-key",
-      NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL: `${baseURL}/auth/callback`,
+  webServer: [
+    {
+      command: "node ./tests/e2e/fixtures/supabase-stub.mjs",
+      url: "http://127.0.0.1:54321/health",
+      reuseExistingServer: true,
+      timeout: 15_000,
     },
-  },
+    {
+      command: `pnpm dev --port ${PORT}`,
+      url: baseURL,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: {
+        NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: "test-anon-key",
+        NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL: `${baseURL}/auth/callback`,
+      },
+    },
+  ],
 })

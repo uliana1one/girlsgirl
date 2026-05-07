@@ -2,6 +2,8 @@ import type { Page, Route } from "@playwright/test"
 
 type Recorded = {
   signup?: { email: string; password: string; data?: Record<string, unknown> }
+  /** Password grant (sign-in) attempts captured from `/auth/v1/token`. */
+  signIns: Array<{ email: string }>
   uploads: Array<{ bucket: string; path: string; bytes: number }>
   inserts: Array<{ table: string; rows: unknown }>
   updates: Array<{ table: string; payload: unknown; query: string }>
@@ -15,7 +17,7 @@ export async function installSupabaseRoutes(
     uploadShouldFail?: boolean
   } = {},
 ): Promise<Recorded> {
-  const recorded: Recorded = { uploads: [], inserts: [], updates: [] }
+  const recorded: Recorded = { uploads: [], inserts: [], updates: [], signIns: [] }
 
   const handler = async (route: Route) => {
     const req = route.request()
@@ -74,11 +76,74 @@ export async function installSupabaseRoutes(
       return
     }
 
-    if (path.endsWith("/auth/v1/user") && method === "GET") {
+    if (path.endsWith("/auth/v1/token") && method === "POST") {
+      const raw = req.postData() ?? ""
+      let email = ""
+      let grantType = ""
+      try {
+        const j = JSON.parse(raw) as { email?: string; grant_type?: string }
+        grantType = j.grant_type ?? ""
+        email = j.email ?? ""
+      } catch {
+        const params = new URLSearchParams(raw)
+        grantType = params.get("grant_type") ?? ""
+        email = params.get("email") ?? ""
+      }
+      if (!grantType) {
+        grantType = url.searchParams.get("grant_type") ?? ""
+      }
+
+      const user = {
+        id: "00000000-0000-0000-0000-0000000000bb",
+        aud: "authenticated",
+        role: "authenticated",
+        email: email || "user@example.com",
+        email_confirmed_at: new Date().toISOString(),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        app_metadata: {},
+        user_metadata: {},
+      }
+
+      if (grantType === "password") {
+        recorded.signIns.push({ email })
+      }
+
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ id: "00000000-0000-0000-0000-0000000000aa" }),
+        body: JSON.stringify({
+          access_token: "login-access-token",
+          refresh_token: "login-refresh-token",
+          expires_in: 3600,
+          expires_at: Math.floor(Date.now() / 1000) + 3600,
+          token_type: "bearer",
+          user,
+        }),
+      })
+      return
+    }
+
+    if (path.endsWith("/auth/v1/logout") && method === "POST") {
+      await route.fulfill({ status: 204, body: "" })
+      return
+    }
+
+    if (path.endsWith("/auth/v1/user") && method === "GET") {
+      const authHeader = req.headers()["authorization"] ?? ""
+      const useLoginSession = authHeader.includes("login-access-token")
+      const id = useLoginSession
+        ? "00000000-0000-0000-0000-0000000000bb"
+        : "00000000-0000-0000-0000-0000000000aa"
+      const email = useLoginSession ? "login@example.com" : "jane@example.com"
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          id,
+          aud: "authenticated",
+          email,
+        }),
       })
       return
     }
