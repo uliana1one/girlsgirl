@@ -119,7 +119,12 @@ Frontend runs on `http://localhost:3000`.
 
 ### Deploying the backend (Vercel)
 
-The FastAPI app and `vercel.json` live under **`backend/`**. In the Vercel project, set **Root Directory** to **`backend`** (or deploy from that folder with the CLI). If the root is the repo root, builds can silently ship an **older or wrong layout**, so **`GET /healthz`** stays `{"ok":true}` only and **`/mail-status`** 404s.
+The FastAPI source lives under **`backend/`**. Use one of these setups in the Vercel project:
+
+1. **Root Directory = `backend`** — uses `backend/vercel.json` and `backend/api/index.py`. This only works if the connected Git repository actually contains a **`backend/`** folder at its root (push your monorepo, or fix the linked repo/branch).
+2. **Root Directory empty (repository root)** — uses the repo-root **`vercel.json`**, **`api/index.py`** (thin shim into `backend/api/index.py`), and **`requirements.txt`** (`pip install -e ./backend`). Use this when Vercel reports **“Root Directory `backend` does not exist”** because the project points at a repo or subtree that has no `backend` directory.
+
+If Vercel builds from the wrong directory or an outdated tree, **`GET /healthz`** can stay `{"ok":true}` only and **`/mail-status`** can 404 even though your laptop has the new code.
 
 After a successful deploy, **`GET /healthz`** must include **`"version":2`** and a **`mail`** object. If you only see `{"ok":true}`, the live deployment is **not** running the current backend code.
 
