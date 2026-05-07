@@ -117,6 +117,12 @@ Create `frontend/.env.local` with:
 
 Frontend runs on `http://localhost:3000`.
 
+### Deploying the backend (Vercel)
+
+The FastAPI app and `vercel.json` live under **`backend/`**. In the Vercel project, set **Root Directory** to **`backend`** (or deploy from that folder with the CLI). If the root is the repo root, builds can silently ship an **older or wrong layout**, so **`GET /healthz`** stays `{"ok":true}` only and **`/mail-status`** 404s.
+
+After a successful deploy, **`GET /healthz`** must include **`"version":2`** and a **`mail`** object. If you only see `{"ok":true}`, the live deployment is **not** running the current backend code.
+
 ### 2) Backend (always in the venv)
 
 ```bash

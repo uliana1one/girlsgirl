@@ -25,7 +25,11 @@ def _mail_summary(s: Settings) -> dict[str, bool | str]:
 
 
 def _health_payload(s: Settings) -> dict:
-    return {"ok": True, "mail": _mail_summary(s)}
+    return {
+        "ok": True,
+        "version": 2,
+        "mail": _mail_summary(s),
+    }
 
 
 @router.get("/healthz")
