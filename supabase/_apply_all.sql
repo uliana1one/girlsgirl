@@ -1,0 +1,331 @@
+-- 0001_init.sql
+-- Core tables for Girl's Girl MVP.
+
+create extension if not exists "pgcrypto";
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text,
+  verification_status text not null default 'pending' check (verification_status in ('pending','verified','rejected')),
+  verification_video_path text,
+  verification_words text,
+  verification_rejection_reason text,
+  is_provider boolean not null default false,
+  provider_skills text,
+  provider_description text,
+  is_admin boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null,
+  description text not null,
+  budget text,
+  status text not null default 'pending' check (status in ('pending','matched','completed','cancelled')),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.matches (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.requests(id) on delete cascade,
+  provider_id uuid not null references auth.users(id) on delete cascade,
+  note text,
+  created_at timestamptz not null default now(),
+  unique (request_id, provider_id)
+);
+
+create table if not exists public.feedback (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete set null,
+  message text not null check (char_length(message) <= 4000),
+  page_url text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.admin_audit (
+  id uuid primary key default gen_random_uuid(),
+  actor uuid not null references auth.users(id) on delete restrict,
+  action text not null,
+  target_table text not null,
+  target_id uuid not null,
+  payload jsonb,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, full_name)
+  values (new.id, new.raw_user_meta_data->>'full_name')
+  on conflict (id) do update set full_name = excluded.full_name;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
+-- 0002_rls.sql
+-- Row Level Security + defense-in-depth triggers.
+
+alter table public.profiles enable row level security;
+alter table public.requests enable row level security;
+alter table public.matches enable row level security;
+alter table public.feedback enable row level security;
+alter table public.admin_audit enable row level security;
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce((select is_admin from public.profiles where id = auth.uid()), false);
+$$;
+
+-- profiles
+drop policy if exists profiles_select on public.profiles;
+create policy profiles_select on public.profiles
+  for select
+  using (id = auth.uid() or public.is_admin());
+
+drop policy if exists profiles_update_self on public.profiles;
+create policy profiles_update_self on public.profiles
+  for update
+  using (id = auth.uid() or public.is_admin())
+  with check (id = auth.uid() or public.is_admin());
+
+-- requests
+drop policy if exists requests_select on public.requests;
+create policy requests_select on public.requests
+  for select
+  using (user_id = auth.uid() or public.is_admin());
+
+drop policy if exists requests_insert on public.requests;
+create policy requests_insert on public.requests
+  for insert
+  with check (user_id = auth.uid());
+
+drop policy if exists requests_update_self on public.requests;
+create policy requests_update_self on public.requests
+  for update
+  using (user_id = auth.uid() or public.is_admin())
+  with check (
+    public.is_admin()
+    or (
+      user_id = auth.uid()
+      and status = 'cancelled'
+    )
+  );
+
+-- matches (admin only create)
+drop policy if exists matches_select on public.matches;
+create policy matches_select on public.matches
+  for select
+  using (
+    public.is_admin()
+    or provider_id = auth.uid()
+    or exists (
+      select 1
+      from public.requests r
+      where r.id = request_id and r.user_id = auth.uid()
+    )
+  );
+
+drop policy if exists matches_insert_admin on public.matches;
+create policy matches_insert_admin on public.matches
+  for insert
+  with check (public.is_admin());
+
+-- feedback: anyone can insert; only admin can read.
+drop policy if exists feedback_insert on public.feedback;
+create policy feedback_insert on public.feedback
+  for insert
+  with check (true);
+
+drop policy if exists feedback_select_admin on public.feedback;
+create policy feedback_select_admin on public.feedback
+  for select
+  using (public.is_admin());
+
+-- admin audit: admin only.
+drop policy if exists admin_audit_insert_admin on public.admin_audit;
+create policy admin_audit_insert_admin on public.admin_audit
+  for insert
+  with check (public.is_admin());
+
+drop policy if exists admin_audit_select_admin on public.admin_audit;
+create policy admin_audit_select_admin on public.admin_audit
+  for select
+  using (public.is_admin());
+
+-- Defense in depth: prevent non-admins from setting privileged columns even if a policy is misconfigured.
+create or replace function public.block_privileged_profile_updates()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not public.is_admin() then
+    if new.is_admin is distinct from old.is_admin then
+      raise exception 'cannot change is_admin';
+    end if;
+    if new.verification_status is distinct from old.verification_status then
+      raise exception 'cannot change verification_status';
+    end if;
+    if new.verification_words is distinct from old.verification_words then
+      raise exception 'cannot change verification_words';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_block_privileged_updates on public.profiles;
+create trigger profiles_block_privileged_updates
+  before update on public.profiles
+  for each row execute procedure public.block_privileged_profile_updates();
+
+-- 0003_storage.sql
+-- Verifications bucket must be private. Policies live in storage.objects.
+
+insert into storage.buckets (id, name, public)
+values ('verifications', 'verifications', false)
+on conflict (id) do update set public = excluded.public;
+
+-- Users may upload to their own prefix only: <uid>/...
+drop policy if exists verifications_insert_own_prefix on storage.objects;
+create policy verifications_insert_own_prefix on storage.objects
+  for insert to authenticated
+  with check (
+    bucket_id = 'verifications'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+-- No public reads; only admins can select.
+drop policy if exists verifications_select_admin on storage.objects;
+create policy verifications_select_admin on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'verifications'
+    and public.is_admin()
+  );
+
+-- Do not allow updates/deletes (append-only).
+drop policy if exists verifications_no_update on storage.objects;
+create policy verifications_no_update on storage.objects
+  for update to authenticated
+  using (false);
+
+drop policy if exists verifications_no_delete on storage.objects;
+create policy verifications_no_delete on storage.objects
+  for delete to authenticated
+  using (false);
+
+-- 0004_rate_limits.sql
+-- Lightweight abuse protection for MVP.
+
+create or replace function public.enforce_feedback_rate()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  window_start timestamptz := now() - interval '10 minutes';
+  k text := coalesce(new.user_id::text, new.page_url, 'anon');
+  n int;
+begin
+  select count(*) into n
+  from public.feedback f
+  where coalesce(f.user_id::text, f.page_url, 'anon') = k
+    and f.created_at >= window_start;
+
+  if n >= 5 then
+    raise exception 'rate limit exceeded';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists feedback_rate_limit on public.feedback;
+create trigger feedback_rate_limit
+  before insert on public.feedback
+  for each row execute procedure public.enforce_feedback_rate();
+
+create or replace function public.enforce_request_rate()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  day_start timestamptz := date_trunc('day', now());
+  n int;
+begin
+  select count(*) into n
+  from public.requests r
+  where r.user_id = new.user_id
+    and r.created_at >= day_start;
+
+  if n >= 10 then
+    raise exception 'rate limit exceeded';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists requests_rate_limit on public.requests;
+create trigger requests_rate_limit
+  before insert on public.requests
+  for each row execute procedure public.enforce_request_rate();
+
+-- 0005_analytics.sql
+-- Lightweight, privacy-respecting analytics for funnel tracking.
+
+create table if not exists public.analytics_events (
+  id uuid primary key default gen_random_uuid(),
+  event_name text not null check (char_length(event_name) <= 64),
+  user_id uuid null references auth.users(id) on delete set null,
+  anonymous_id uuid not null,
+  page_url text,
+  properties jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists analytics_events_event_name_idx on public.analytics_events (event_name);
+create index if not exists analytics_events_created_at_idx on public.analytics_events (created_at);
+
+alter table public.analytics_events enable row level security;
+
+-- Anyone (anon + authed) can insert their own event.
+drop policy if exists analytics_events_insert on public.analytics_events;
+create policy analytics_events_insert on public.analytics_events
+  for insert
+  with check (true);
+
+-- Only admins can read.
+drop policy if exists analytics_events_select_admin on public.analytics_events;
+create policy analytics_events_select_admin on public.analytics_events
+  for select
+  using (public.is_admin());
+
+-- Counts unique people per event (user_id when present, otherwise anonymous_id).
+create or replace view public.analytics_summary as
+select
+  event_name,
+  count(distinct coalesce(user_id::text, anonymous_id::text)) as unique_people,
+  count(*) as total_events
+from public.analytics_events
+group by event_name;

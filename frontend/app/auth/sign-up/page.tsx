@@ -148,7 +148,11 @@ export default function SignUpPage() {
       })
 
       if (signUpError) {
-        setError(signUpError.message)
+        const msg =
+          /failed to fetch|networkerror|load failed/i.test(signUpError.message)
+            ? "We couldn't reach the server. Check your connection and try again."
+            : signUpError.message
+        setError(msg)
         return
       }
 
