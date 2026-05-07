@@ -26,4 +26,3 @@ def decode_supabase_jwt(*, token: str, jwt_secret: str) -> AuthenticatedUser:
 
 
 __all__ = ["AuthenticatedUser", "decode_supabase_jwt"]
-

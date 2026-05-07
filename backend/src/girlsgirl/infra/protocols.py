@@ -25,9 +25,13 @@ class SupabaseGatewayProtocol(Protocol):
 
     def list_verified_providers(self) -> list[Profile]: ...
 
-    def create_match(self, *, request_id: UUID, provider_id: UUID, note: str | None, actor: UUID) -> Match: ...
+    def create_match(
+        self, *, request_id: UUID, provider_id: UUID, note: str | None, actor: UUID
+    ) -> Match: ...
 
-    def set_request_status(self, *, request_id: UUID, status: RequestStatus, actor: UUID) -> None: ...
+    def set_request_status(
+        self, *, request_id: UUID, status: RequestStatus, actor: UUID
+    ) -> None: ...
 
     def create_audit_event(
         self, *, actor: UUID, action: str, target_table: str, target_id: UUID, payload: dict | None
@@ -43,4 +47,3 @@ class SignerProtocol(Protocol):
 
 
 __all__ = ["MailerProtocol", "SignerProtocol", "SupabaseGatewayProtocol"]
-

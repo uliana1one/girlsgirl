@@ -23,4 +23,3 @@ class ResendMailer(MailerProtocol):
 
 
 __all__ = ["ResendMailer"]
-

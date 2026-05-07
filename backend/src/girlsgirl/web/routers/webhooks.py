@@ -19,7 +19,11 @@ def _record(payload: dict[str, Any]) -> dict[str, Any]:
 
 
 @router.post("/feedback")
-def feedback(payload: dict[str, Any], m: MailerProtocol = Depends(mailer), s: Settings = Depends(settings)) -> dict:
+def feedback(
+    payload: dict[str, Any],
+    m: MailerProtocol = Depends(mailer),
+    s: Settings = Depends(settings),
+) -> dict:
     rec = _record(payload)
     msg = (rec.get("message") or "").strip()
     page_url = rec.get("page_url") or ""
@@ -29,7 +33,11 @@ def feedback(payload: dict[str, Any], m: MailerProtocol = Depends(mailer), s: Se
 
 
 @router.post("/request")
-def request(payload: dict[str, Any], m: MailerProtocol = Depends(mailer), s: Settings = Depends(settings)) -> dict:
+def request(
+    payload: dict[str, Any],
+    m: MailerProtocol = Depends(mailer),
+    s: Settings = Depends(settings),
+) -> dict:
     rec = _record(payload)
     title = (rec.get("title") or "").strip()
     desc = (rec.get("description") or "").strip()
@@ -49,4 +57,3 @@ def match(payload: dict[str, Any]) -> dict:
 
 
 __all__ = ["router"]
-

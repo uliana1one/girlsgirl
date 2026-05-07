@@ -22,4 +22,3 @@ class SupabaseSigner(SignerProtocol):
 
 
 __all__ = ["SupabaseSigner"]
-

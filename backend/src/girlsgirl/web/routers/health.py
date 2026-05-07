@@ -11,4 +11,3 @@ def healthz() -> dict:
 
 
 __all__ = ["router"]
-

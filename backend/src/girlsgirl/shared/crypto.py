@@ -8,4 +8,3 @@ def constant_time_eq(a: str, b: str) -> bool:
 
 
 __all__ = ["constant_time_eq"]
-

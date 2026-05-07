@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import Header, HTTPException
+from fastapi import HTTPException
 
 from girlsgirl.shared.crypto import constant_time_eq
 
@@ -11,4 +11,3 @@ def verify_webhook_secret(*, x_webhook_secret: str | None, expected: str) -> Non
 
 
 __all__ = ["verify_webhook_secret"]
-

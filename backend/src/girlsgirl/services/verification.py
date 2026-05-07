@@ -8,7 +8,13 @@ from girlsgirl.infra.protocols import SignerProtocol, SupabaseGatewayProtocol
 
 
 class VerificationService:
-    def __init__(self, *, gateway: SupabaseGatewayProtocol, signer: SignerProtocol, signed_url_ttl_seconds: int):
+    def __init__(
+        self,
+        *,
+        gateway: SupabaseGatewayProtocol,
+        signer: SignerProtocol,
+        signed_url_ttl_seconds: int,
+    ):
         self._gateway = gateway
         self._signer = signer
         self._ttl = signed_url_ttl_seconds
@@ -66,4 +72,3 @@ class VerificationService:
 
 
 __all__ = ["VerificationService"]
-

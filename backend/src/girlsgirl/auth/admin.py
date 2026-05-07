@@ -19,7 +19,9 @@ def _extract_token(request: Request) -> str | None:
     return None
 
 
-def current_admin(*, request: Request, jwt_secret: str, gateway: SupabaseGatewayProtocol) -> AuthenticatedUser:
+def current_admin(
+    *, request: Request, jwt_secret: str, gateway: SupabaseGatewayProtocol
+) -> AuthenticatedUser:
     token = _extract_token(request)
     if not token:
         raise HTTPException(status_code=401, detail="missing auth token")
@@ -32,4 +34,3 @@ def current_admin(*, request: Request, jwt_secret: str, gateway: SupabaseGateway
 
 
 __all__ = ["current_admin"]
-

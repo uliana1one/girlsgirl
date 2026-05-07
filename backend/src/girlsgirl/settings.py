@@ -30,8 +30,8 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()  # pyright/mypy: validated on construction
+    # BaseSettings reads from environment at runtime; mypy doesn't model that.
+    return Settings()  # type: ignore[call-arg]
 
 
 __all__ = ["Settings", "get_settings"]
-

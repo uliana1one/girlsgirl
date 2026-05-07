@@ -14,4 +14,3 @@ class Forbidden(DomainError):
 
 
 __all__ = ["DomainError", "Forbidden", "NotFound"]
-

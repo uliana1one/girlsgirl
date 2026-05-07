@@ -9,4 +9,3 @@ MatchId = NewType("MatchId", UUID)
 FeedbackId = NewType("FeedbackId", UUID)
 
 __all__ = ["FeedbackId", "MatchId", "ProfileId", "RequestId"]
-

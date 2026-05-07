@@ -53,7 +53,11 @@ def verification_service(
     g: SupabaseGatewayProtocol = Depends(gateway),
     sig: SignerProtocol = Depends(signer),
 ) -> VerificationService:
-    return VerificationService(gateway=g, signer=sig, signed_url_ttl_seconds=s.signed_url_ttl_seconds)
+    return VerificationService(
+        gateway=g,
+        signer=sig,
+        signed_url_ttl_seconds=s.signed_url_ttl_seconds,
+    )
 
 
 def current_admin(
@@ -80,4 +84,3 @@ __all__ = [
     "signer",
     "verification_service",
 ]
-

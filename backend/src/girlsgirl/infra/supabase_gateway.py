@@ -20,10 +20,18 @@ class SupabaseGateway(SupabaseGatewayProtocol):
         return create_client(self.url, self.service_role_key)
 
     def get_profile(self, profile_id: UUID) -> Profile | None:
-        data = self._client().table("profiles").select("*").eq("id", str(profile_id)).maybe_single().execute()
-        if not data.data:
+        res = (
+            self._client()
+            .table("profiles")
+            .select("*")
+            .eq("id", str(profile_id))
+            .limit(1)  # type: ignore[attr-defined]
+            .execute()
+        )
+        rows = res.data or []
+        if not rows:
             return None
-        return Profile.model_validate(data.data)
+        return Profile.model_validate(rows[0])
 
     def list_pending_verifications(self) -> list[Profile]:
         res = (
@@ -72,13 +80,35 @@ class SupabaseGateway(SupabaseGatewayProtocol):
         )
         return [Profile.model_validate(r) for r in (res.data or [])]
 
-    def create_match(self, *, request_id: UUID, provider_id: UUID, note: str | None, actor: UUID) -> Match:
-        payload: dict[str, Any] = {"request_id": str(request_id), "provider_id": str(provider_id), "note": note}
-        res = self._client().table("matches").insert(payload).select("*").single().execute()
-        return Match.model_validate(res.data)
+    def create_match(
+        self, *, request_id: UUID, provider_id: UUID, note: str | None, actor: UUID
+    ) -> Match:
+        payload: dict[str, Any] = {
+            "request_id": str(request_id),
+            "provider_id": str(provider_id),
+            "note": note,
+        }
+        res = (
+            self._client()
+            .table("matches")
+            .insert(payload)
+            .select("*")
+            .limit(1)  # type: ignore[attr-defined]
+            .execute()
+        )
+        rows = res.data or []
+        if not rows:
+            raise RuntimeError("match insert returned no rows")
+        return Match.model_validate(rows[0])
 
     def set_request_status(self, *, request_id: UUID, status: RequestStatus, actor: UUID) -> None:
-        self._client().table("requests").update({"status": status.value}).eq("id", str(request_id)).execute()
+        (
+            self._client()
+            .table("requests")
+            .update({"status": status.value})
+            .eq("id", str(request_id))
+            .execute()
+        )
 
     def create_audit_event(
         self, *, actor: UUID, action: str, target_table: str, target_id: UUID, payload: dict | None
@@ -94,4 +124,3 @@ class SupabaseGateway(SupabaseGatewayProtocol):
 
 
 __all__ = ["SupabaseGateway"]
-
