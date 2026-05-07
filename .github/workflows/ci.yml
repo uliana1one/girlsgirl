@@ -33,7 +33,7 @@ jobs:
         run: mypy .
 
       - name: Pytest
-        run: pytest -q --cov=girlsgirl --cov-fail-under=85
+        run: pytest -q --cov=girlsgirl --cov-fail-under=85 --cov-report=term-missing
 
       - name: Duplicate code (pylint)
         run: pylint --disable=all --enable=duplicate-code src
