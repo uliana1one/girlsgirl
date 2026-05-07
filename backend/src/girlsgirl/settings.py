@@ -21,6 +21,12 @@ class Settings(BaseSettings):
 
     resend_api_key: str | None = None
     email_from: EmailStr | None = None
+
+    #: Optional Gmail SMTP (App Password). When set with ``gmail_app_password``,
+    #: these take precedence over Resend for outbound mail.
+    gmail_address: EmailStr | None = None
+    gmail_app_password: str | None = None
+
     admin_email: EmailStr
 
     frontend_url: AnyUrl | None = None

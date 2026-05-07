@@ -7,7 +7,7 @@ from fastapi import Depends, Header, Request
 from girlsgirl.auth.admin import current_admin as _current_admin
 from girlsgirl.auth.jwt import AuthenticatedUser
 from girlsgirl.auth.webhook import verify_webhook_secret
-from girlsgirl.infra.mailer import ResendMailer
+from girlsgirl.infra.mailer import GmailSmtpMailer, ResendMailer
 from girlsgirl.infra.protocols import MailerProtocol, SignerProtocol, SupabaseGatewayProtocol
 from girlsgirl.infra.signer import SupabaseSigner
 from girlsgirl.infra.supabase_gateway import SupabaseGateway
@@ -44,9 +44,11 @@ def signer() -> SignerProtocol:
 @lru_cache
 def _mailer_singleton() -> MailerProtocol:
     s = get_settings()
-    if not s.resend_api_key or not s.email_from:
-        return ResendMailer(api_key="", email_from=str(s.admin_email))
-    return ResendMailer(api_key=s.resend_api_key, email_from=str(s.email_from))
+    if s.gmail_address and s.gmail_app_password:
+        return GmailSmtpMailer(address=str(s.gmail_address), app_password=s.gmail_app_password)
+    if s.resend_api_key and s.email_from:
+        return ResendMailer(api_key=s.resend_api_key, email_from=str(s.email_from))
+    return ResendMailer(api_key="", email_from=str(s.admin_email))
 
 
 def mailer() -> MailerProtocol:

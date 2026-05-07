@@ -137,8 +137,10 @@ Create `backend/.env` (or export env vars) with:
 - `SUPABASE_JWT_SECRET=...` — used only when Supabase still signs user JWTs with **HS256** (legacy/local tests). **Modern projects sign access tokens with ES256**; the backend detects this and verifies using **JWKS** at `{SUPABASE_URL}/auth/v1/.well-known/jwks.json`, so the dashboard "JWT Secret" string may not be used for verification anymore.
 - `WEBHOOK_SECRET=...`
 - `ADMIN_EMAIL=you@example.com`
-- `RESEND_API_KEY=...` (optional; if omitted, mail sending becomes a no-op)
-- `EMAIL_FROM=you@yourdomain.com` (required if `RESEND_API_KEY` is set)
+- **Outbound mail** (configure **either** Gmail SMTP **or** Resend; Gmail wins if both are set):
+  - **Gmail:** `GMAIL_ADDRESS=you@gmail.com` and `GMAIL_APP_PASSWORD=...` — create an [App Password](https://support.google.com/accounts/answer/185833) (requires 2-Step Verification on the Google account). No custom domain needed; the From address is `GMAIL_ADDRESS`.
+  - **Resend:** `RESEND_API_KEY=...` and `EMAIL_FROM=you@yourdomain.com` — omit or leave empty when using Gmail only.
+- If neither Gmail nor Resend is configured, mail sending is a no-op (webhooks still return 200).
 
 ### 3) Supabase webhooks setup
 

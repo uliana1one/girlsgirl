@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import smtplib
 from dataclasses import dataclass
+from email.message import EmailMessage
 
 import httpx
 
@@ -22,4 +24,30 @@ class ResendMailer(MailerProtocol):
             resp.raise_for_status()
 
 
-__all__ = ["ResendMailer"]
+@dataclass(frozen=True)
+class GmailSmtpMailer(MailerProtocol):
+    """Send via Gmail SMTP using an [App Password](https://support.google.com/accounts/answer/185833).
+
+    ``address`` is the full Gmail address used for SMTP AUTH and as the From header.
+    """
+
+    address: str
+    app_password: str
+
+    def send(self, *, to: str, subject: str, html: str) -> None:
+        if not self.app_password:
+            return
+        msg = EmailMessage()
+        msg["Subject"] = subject
+        msg["From"] = self.address
+        msg["To"] = to
+        msg.set_content("This message is best viewed in an HTML-capable email client.")
+        msg.add_alternative(html, subtype="html")
+
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as smtp:
+            smtp.starttls()
+            smtp.login(self.address, self.app_password)
+            smtp.send_message(msg)
+
+
+__all__ = ["GmailSmtpMailer", "ResendMailer"]
