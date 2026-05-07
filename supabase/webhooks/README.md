@@ -1,10 +1,19 @@
 # Supabase Database Webhooks (admin email pipeline)
 
 These webhooks turn database changes into emails to `ADMIN_EMAIL` via
-`backend/src/girlsgirl/web/routers/webhooks.py`. Configure them in the
-Supabase dashboard at **Database → Webhooks**.
+`backend/src/girlsgirl/web/routers/webhooks.py`.
 
-For every webhook below:
+## Quick install
+
+If you'd rather not click through the dashboard, the file
+[`install.sql`](./install.sql) creates all three webhooks in one shot. Open
+it in the Supabase **SQL Editor**, replace the two placeholders
+(`__BACKEND_URL__` and `__WEBHOOK_SECRET__`), and click **Run**. The
+triggers it creates are byte-identical to what the dashboard generates.
+
+## Manual (dashboard) setup
+
+Configure them at **Database → Webhooks**. For every webhook below:
 
 - **Method**: `POST`
 - **HTTP Headers** (REQUIRED): `x-webhook-secret: <WEBHOOK_SECRET>`
