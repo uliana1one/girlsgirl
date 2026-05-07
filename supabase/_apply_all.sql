@@ -238,8 +238,20 @@ create policy verifications_no_delete on storage.objects
   for delete to authenticated
   using (false);
 
--- 0004_rate_limits.sql
--- Lightweight abuse protection for MVP.
+-- 0004_rate_limits.sql (+ 0008_feedback_rate_efficient.sql)
+-- Lightweight abuse protection for MVP. Rate limit counts recent rows per user
+-- or anon bucket; indexes keep scans cheap as feedback grows.
+
+create index if not exists idx_feedback_rate_user_created
+  on public.feedback (user_id, created_at desc);
+
+create index if not exists idx_feedback_rate_anon_page_created
+  on public.feedback (page_url, created_at desc)
+  where user_id is null and page_url is not null;
+
+create index if not exists idx_feedback_rate_anon_bare_created
+  on public.feedback (created_at desc)
+  where user_id is null and page_url is null;
 
 create or replace function public.enforce_feedback_rate()
 returns trigger
@@ -249,13 +261,26 @@ set search_path = public
 as $$
 declare
   window_start timestamptz := now() - interval '10 minutes';
-  k text := coalesce(new.user_id::text, new.page_url, 'anon');
   n int;
 begin
-  select count(*) into n
-  from public.feedback f
-  where coalesce(f.user_id::text, f.page_url, 'anon') = k
-    and f.created_at >= window_start;
+  if new.user_id is not null then
+    select count(*)::int into n
+    from public.feedback f
+    where f.user_id = new.user_id
+      and f.created_at >= window_start;
+  elsif new.page_url is not null then
+    select count(*)::int into n
+    from public.feedback f
+    where f.user_id is null
+      and f.page_url = new.page_url
+      and f.created_at >= window_start;
+  else
+    select count(*)::int into n
+    from public.feedback f
+    where f.user_id is null
+      and f.page_url is null
+      and f.created_at >= window_start;
+  end if;
 
   if n >= 5 then
     raise exception 'rate limit exceeded';
