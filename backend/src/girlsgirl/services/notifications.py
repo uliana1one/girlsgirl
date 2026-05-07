@@ -41,6 +41,28 @@ def build_request_email(record: dict[str, Any]) -> tuple[str, str] | None:
     return (f"New request: {title}", html)
 
 
+def build_new_account_email(record: dict[str, Any]) -> tuple[str, str] | None:
+    """Email when a new row appears in ``profiles`` (typically right after sign-up)."""
+
+    raw_id = record.get("id")
+    if raw_id is None or str(raw_id).strip() == "":
+        return None
+    profile_id = str(raw_id).strip()
+    full_name = (record.get("full_name") or "").strip() or "(no name yet)"
+    status = (record.get("verification_status") or "pending").strip()
+    html_parts = [
+        "<p>A new user registered.</p>",
+        f"<p>Name on profile: <strong>{_esc(full_name)}</strong></p>",
+        f"<p>Profile id: <code>{_esc(profile_id)}</code></p>",
+        f"<p>Verification status: <code>{_esc(status)}</code></p>",
+    ]
+    created = record.get("created_at")
+    if created:
+        html_parts.append(f"<p>Created at: <code>{_esc(str(created))}</code></p>")
+    label = full_name if full_name != "(no name yet)" else f"{profile_id[:8]}..."
+    return (f"New account: {label}", "".join(html_parts))
+
+
 def is_verification_submission(record: dict[str, Any], old_record: dict[str, Any]) -> bool:
     """Did the user just upload a verification video for the first time?"""
 
@@ -102,6 +124,7 @@ def build_provider_email(record: dict[str, Any]) -> tuple[str, str]:
 
 __all__ = [
     "build_feedback_email",
+    "build_new_account_email",
     "build_provider_email",
     "build_request_email",
     "build_verification_email",

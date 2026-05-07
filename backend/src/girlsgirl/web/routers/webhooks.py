@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends
 from girlsgirl.infra.protocols import MailerProtocol, SignerProtocol
 from girlsgirl.services.notifications import (
     build_feedback_email,
+    build_new_account_email,
     build_provider_email,
     build_request_email,
     build_verification_email,
@@ -46,6 +47,21 @@ def request(
     s: Settings = Depends(settings),
 ) -> dict:
     built = build_request_email(_record(payload))
+    if built is not None:
+        subject, html = built
+        m.send(to=str(s.admin_email), subject=subject, html=html)
+    return {"ok": True}
+
+
+@router.post("/profile-insert")
+def profile_insert(
+    payload: dict[str, Any],
+    m: MailerProtocol = Depends(mailer),
+    s: Settings = Depends(settings),
+) -> dict:
+    """Notify admin when a new ``profiles`` row is created (new account)."""
+
+    built = build_new_account_email(_record(payload))
     if built is not None:
         subject, html = built
         m.send(to=str(s.admin_email), subject=subject, html=html)

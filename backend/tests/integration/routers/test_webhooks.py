@@ -51,6 +51,27 @@ def test_request_webhook_skips_when_title_blank(client_factory, fakes) -> None: 
     assert fakes["mailer"].sent == []
 
 
+def test_profile_insert_webhook_sends_new_account_email(client_factory, fakes) -> None:  # type: ignore[no-untyped-def]
+    client = client_factory()
+    resp = client.post(
+        "/webhooks/profile-insert",
+        json={
+            "record": {
+                "id": "00000000-0000-0000-0000-0000000000dd",
+                "full_name": "New User",
+                "verification_status": "pending",
+            }
+        },
+        headers=SECRET_HEADER,
+    )
+    assert resp.status_code == 200
+    sent = fakes["mailer"].sent
+    assert len(sent) == 1
+    assert sent[0]["subject"].startswith("New account:")
+    assert "New User" in sent[0]["html"]
+    assert "00000000-0000-0000-0000-0000000000dd" in sent[0]["html"]
+
+
 def test_match_webhook_returns_ok(client_factory) -> None:  # type: ignore[no-untyped-def]
     client = client_factory()
     resp = client.post("/webhooks/match", json={"record": {}}, headers=SECRET_HEADER)

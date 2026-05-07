@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from girlsgirl.services.notifications import (
     build_feedback_email,
+    build_new_account_email,
     build_provider_email,
     build_request_email,
     build_verification_email,
@@ -98,3 +99,33 @@ def test_provider_email_includes_skills_and_description() -> None:
     assert subject == "Provider signup: Mae Jemison"
     assert "tutor, mentor" in html
     assert "10 years of experience" in html
+
+
+def test_new_account_email_requires_id() -> None:
+    assert build_new_account_email({}) is None
+    assert build_new_account_email({"full_name": "Only"}) is None
+
+
+def test_new_account_email_includes_core_fields() -> None:
+    res = build_new_account_email(
+        {
+            "id": "00000000-0000-0000-0000-0000000000aa",
+            "full_name": "Jane",
+            "verification_status": "pending",
+            "created_at": "2026-01-01T00:00:00Z",
+        }
+    )
+    assert res is not None
+    subject, html = res
+    assert subject == "New account: Jane"
+    assert "Jane" in html
+    assert "00000000-0000-0000-0000-0000000000aa" in html
+    assert "pending" in html
+    assert "2026-01-01" in html
+
+
+def test_new_account_email_no_name_uses_id_prefix_in_subject() -> None:
+    res = build_new_account_email({"id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"})
+    assert res is not None
+    subject, _html = res
+    assert subject.startswith("New account: aaaaaaaa...")
