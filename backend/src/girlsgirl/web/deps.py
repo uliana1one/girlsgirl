@@ -44,7 +44,7 @@ def signer() -> SignerProtocol:
 @lru_cache
 def _mailer_singleton() -> MailerProtocol:
     s = get_settings()
-    if s.gmail_address and s.gmail_app_password:
+    if s.gmail_address and s.gmail_app_password and s.gmail_app_password.strip():
         return GmailSmtpMailer(address=str(s.gmail_address), app_password=s.gmail_app_password)
     if s.resend_api_key and s.email_from:
         return ResendMailer(api_key=s.resend_api_key, email_from=str(s.email_from))

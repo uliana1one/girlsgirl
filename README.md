@@ -148,6 +148,9 @@ See `supabase/webhooks/README.md`.
 
 ## Quick sanity checks (backend)
 
+After deploying, open **`GET /mail-status`** on your backend (e.g. `https://your-backend.vercel.app/mail-status`).  
+You want `"transport":"gmail"` or `"resend"` and **`"can_send":true`**. If **`"transport":"none"`**, the API will not send mail (check `GMAIL_*` or `RESEND_*` + `EMAIL_FROM` on Vercel).
+
 Run these from repo root (venv activated):
 
 ```bash

@@ -35,7 +35,8 @@ class GmailSmtpMailer(MailerProtocol):
     app_password: str
 
     def send(self, *, to: str, subject: str, html: str) -> None:
-        if not self.app_password:
+        secret = self.app_password.replace(" ", "").strip()
+        if not secret:
             return
         msg = EmailMessage()
         msg["Subject"] = subject
@@ -46,7 +47,7 @@ class GmailSmtpMailer(MailerProtocol):
 
         with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as smtp:
             smtp.starttls()
-            smtp.login(self.address, self.app_password)
+            smtp.login(self.address, secret)
             smtp.send_message(msg)
 
 
