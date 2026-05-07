@@ -27,10 +27,20 @@ Women-only platform to request paid help and sign up as a provider. Built with *
 - **`POST /admin/verify/{profile_id}/reject`** (admin only): reject video verification (optional reason).
 - **`POST /admin/match`** (admin only): create a request↔provider match.
 
-Webhooks (Supabase Database Webhooks → backend):
+The frontend exposes a same-origin entry point at `/admin` (e.g.
+`http://localhost:3000/admin/queue`). It is a thin Next.js route that
+authenticates the visitor against Supabase, confirms `profiles.is_admin`, and
+proxies the request to the FastAPI backend with the user's access token as a
+Bearer header. This means **you don't have to deal with the backend's port
+directly** — visit `/admin` from the same browser tab where you're logged in
+and you'll land on the queue. A button in the dashboard surfaces this link
+when `is_admin = true`.
 
-- **`POST /webhooks/feedback`**: emails `ADMIN_EMAIL` on every new feedback submission.
+Webhooks (Supabase Database Webhooks → backend, plus Next.js relay for feedback):
+
+- **`POST /webhooks/feedback`**: emails `ADMIN_EMAIL` on new feedback. **Production:** after each insert, Next.js calls `POST /api/triggers/feedback-notify`, which forwards to this endpoint. Set **`BACKEND_URL`**, **`WEBHOOK_SECRET`**, and **`SUPABASE_SERVICE_ROLE_KEY`** on the frontend host (e.g. Vercel); apply migration **`0007_feedback_select_self`** in Supabase.
 - **`POST /webhooks/request`**: emails `ADMIN_EMAIL` on every new request.
+- **`POST /webhooks/profile-insert`**: emails `ADMIN_EMAIL` when a new user account is created (new row in `profiles`).
 - **`POST /webhooks/profile`**: emails `ADMIN_EMAIL` when a profile transitions
   into "verification submitted" (includes a short-lived signed URL to view the
   video) or "provider signup" (with the user's skills + description). Both
@@ -43,7 +53,7 @@ Webhooks (Supabase Database Webhooks → backend):
 - Users can submit paid requests.
 - Users can register as providers with skills/description.
 - You manually match requests to providers in `/admin/queue`.
-- Users can send quick platform feedback from any page (stored in `feedback`, optionally emailed via webhook).
+- Users can send quick platform feedback from any page (stored in `feedback`, emailed via the Next.js relay → backend webhook when env is configured).
 
 ## Funnel tracking
 
@@ -123,8 +133,8 @@ Create `backend/.env` (or export env vars) with:
 
 - `SUPABASE_URL=...`
 - `SUPABASE_ANON_KEY=...` (not currently used, but kept for completeness)
-- `SUPABASE_SERVICE_ROLE_KEY=...`
-- `SUPABASE_JWT_SECRET=...`
+- `SUPABASE_SERVICE_ROLE_KEY=...` — **required for `/admin/queue` to load data.** Find this in Supabase dashboard → Project Settings → API → "service_role" (legacy projects) or "Reveal secret keys" → `sb_secret_…` (new key system). Without it the admin endpoint returns 503 "admin backend cannot reach Supabase".
+- `SUPABASE_JWT_SECRET=...` — used only when Supabase still signs user JWTs with **HS256** (legacy/local tests). **Modern projects sign access tokens with ES256**; the backend detects this and verifies using **JWKS** at `{SUPABASE_URL}/auth/v1/.well-known/jwks.json`, so the dashboard "JWT Secret" string may not be used for verification anymore.
 - `WEBHOOK_SECRET=...`
 - `ADMIN_EMAIL=you@example.com`
 - `RESEND_API_KEY=...` (optional; if omitted, mail sending becomes a no-op)
