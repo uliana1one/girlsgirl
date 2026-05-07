@@ -1,6 +1,13 @@
 -- supabase/webhooks/install.sql
 --
--- One-shot installer for the three Supabase Database Webhooks the backend listens to.
+-- One-shot installer for Database Webhooks the backend listens to.
+-- Uses pg_net (`net.http_post`) only — no `supabase_functions` schema required
+-- (avoids ERROR 3F000 on local CLI / environments where that schema is absent).
+--
+-- Feedback admin email: NOT configured here. After insert, the Next.js app calls
+-- POST /api/triggers/feedback-notify (see frontend) which forwards to the backend.
+-- Set BACKEND_URL, WEBHOOK_SECRET, and usually SUPABASE_SERVICE_ROLE_KEY on the frontend host.
+--
 -- Run this in the Supabase SQL Editor AFTER you have:
 --   1. Deployed the FastAPI backend somewhere reachable from the public internet
 --      (Vercel, Fly, etc.). `localhost` will NOT work.
@@ -8,51 +15,142 @@
 --
 -- Usage:
 --   - Open the file in the Supabase Dashboard → SQL Editor.
---   - Use Find & Replace to swap the two placeholder values:
---       __BACKEND_URL__       e.g.  https://your-backend.vercel.app
+--   - Replace the two placeholders (Find & Replace):
+--       __BACKEND_URL__       e.g.  https://your-backend.vercel.app   (no trailing slash)
 --       __WEBHOOK_SECRET__    same value as the backend's WEBHOOK_SECRET env
 --   - Click Run.
 --
--- Re-running this file is safe; existing triggers with the same names are dropped first.
--- The triggers match exactly what the dashboard's "Database → Webhooks" UI generates.
+-- Re-running this file is safe; triggers and functions are dropped first.
+--
+-- Payload shape matches Supabase Database Webhooks / dashboard defaults:
+--   INSERT: { type, table, schema, record, old_record: null }
+--   UPDATE: { type, table, schema, record, old_record }
 
 create extension if not exists pg_net with schema extensions;
 
--- 1) feedback INSERT  -> POST /webhooks/feedback
 drop trigger if exists gg_feedback_webhook on public.feedback;
-create trigger gg_feedback_webhook
-after insert on public.feedback
-for each row execute function supabase_functions.http_request(
-  '__BACKEND_URL__/webhooks/feedback',
-  'POST',
-  '{"Content-Type":"application/json","x-webhook-secret":"__WEBHOOK_SECRET__"}',
-  '{}',
-  '5000'
-);
-
--- 2) requests INSERT -> POST /webhooks/request
 drop trigger if exists gg_request_webhook on public.requests;
+drop trigger if exists gg_profile_insert_webhook on public.profiles;
+drop trigger if exists gg_profile_webhook on public.profiles;
+
+drop function if exists public.gg_webhook_feedback_notify();
+drop function if exists public.gg_webhook_request_notify();
+drop function if exists public.gg_webhook_profile_insert_notify();
+drop function if exists public.gg_webhook_profile_update_notify();
+
+-- ---------------------------------------------------------------------------
+-- 1) requests INSERT -> POST /webhooks/request
+-- ---------------------------------------------------------------------------
+
+create or replace function public.gg_webhook_request_notify()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  payload jsonb;
+begin
+  payload := jsonb_build_object(
+    'type', 'INSERT',
+    'table', TG_TABLE_NAME,
+    'schema', TG_TABLE_SCHEMA,
+    'record', to_jsonb(row_to_json(NEW)),
+    'old_record', null
+  );
+  perform net.http_post(
+    '__BACKEND_URL__/webhooks/request',
+    payload,
+    '{}'::jsonb,
+    jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-webhook-secret', '__WEBHOOK_SECRET__'
+    ),
+    5000
+  );
+  return NEW;
+end;
+$$;
+
 create trigger gg_request_webhook
 after insert on public.requests
-for each row execute function supabase_functions.http_request(
-  '__BACKEND_URL__/webhooks/request',
-  'POST',
-  '{"Content-Type":"application/json","x-webhook-secret":"__WEBHOOK_SECRET__"}',
-  '{}',
-  '5000'
-);
+for each row execute function public.gg_webhook_request_notify();
 
--- 3) profiles UPDATE -> POST /webhooks/profile (auto-includes record + old_record)
-drop trigger if exists gg_profile_webhook on public.profiles;
+-- ---------------------------------------------------------------------------
+-- 2) profiles INSERT -> POST /webhooks/profile-insert (new account)
+-- ---------------------------------------------------------------------------
+
+create or replace function public.gg_webhook_profile_insert_notify()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  payload jsonb;
+begin
+  payload := jsonb_build_object(
+    'type', 'INSERT',
+    'table', TG_TABLE_NAME,
+    'schema', TG_TABLE_SCHEMA,
+    'record', to_jsonb(row_to_json(NEW)),
+    'old_record', null
+  );
+  perform net.http_post(
+    '__BACKEND_URL__/webhooks/profile-insert',
+    payload,
+    '{}'::jsonb,
+    jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-webhook-secret', '__WEBHOOK_SECRET__'
+    ),
+    5000
+  );
+  return NEW;
+end;
+$$;
+
+create trigger gg_profile_insert_webhook
+after insert on public.profiles
+for each row execute function public.gg_webhook_profile_insert_notify();
+
+-- ---------------------------------------------------------------------------
+-- 3) profiles UPDATE -> POST /webhooks/profile (record + old_record)
+-- ---------------------------------------------------------------------------
+
+create or replace function public.gg_webhook_profile_update_notify()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  payload jsonb;
+begin
+  payload := jsonb_build_object(
+    'type', 'UPDATE',
+    'table', TG_TABLE_NAME,
+    'schema', TG_TABLE_SCHEMA,
+    'record', to_jsonb(row_to_json(NEW)),
+    'old_record', to_jsonb(row_to_json(OLD))
+  );
+  perform net.http_post(
+    '__BACKEND_URL__/webhooks/profile',
+    payload,
+    '{}'::jsonb,
+    jsonb_build_object(
+      'Content-Type', 'application/json',
+      'x-webhook-secret', '__WEBHOOK_SECRET__'
+    ),
+    5000
+  );
+  return NEW;
+end;
+$$;
+
 create trigger gg_profile_webhook
 after update on public.profiles
-for each row execute function supabase_functions.http_request(
-  '__BACKEND_URL__/webhooks/profile',
-  'POST',
-  '{"Content-Type":"application/json","x-webhook-secret":"__WEBHOOK_SECRET__"}',
-  '{}',
-  '5000'
-);
+for each row execute function public.gg_webhook_profile_update_notify();
 
 -- Verify the triggers landed:
 --   select event_object_table, trigger_name

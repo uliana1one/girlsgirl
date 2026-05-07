@@ -6,10 +6,14 @@ These webhooks turn database changes into emails to `ADMIN_EMAIL` via
 ## Quick install
 
 If you'd rather not click through the dashboard, the file
-[`install.sql`](./install.sql) creates all three webhooks in one shot. Open
+[`install.sql`](./install.sql) creates the **request + profile** webhooks in one shot (it does **not** install a `feedback` INSERT webhook; feedback is relayed by Next.js — see section 1 below). Open
 it in the Supabase **SQL Editor**, replace the two placeholders
-(`__BACKEND_URL__` and `__WEBHOOK_SECRET__`), and click **Run**. The
-triggers it creates are byte-identical to what the dashboard generates.
+(`__BACKEND_URL__` and `__WEBHOOK_SECRET__`), and click **Run**. It uses
+the **`pg_net`** extension (`net.http_post`) so it does **not** rely on
+the `supabase_functions` schema (that schema is missing on some local /
+CLI databases and triggers `ERROR 3F000`). The JSON body matches the
+[Database Webhooks payload](https://supabase.com/docs/guides/database/webhooks#payload)
+shape (`type`, `table`, `schema`, `record`, `old_record`).
 
 ## Manual (dashboard) setup
 
@@ -23,12 +27,18 @@ Configure them at **Database → Webhooks**. For every webhook below:
 
 ## 1) `feedback` — new feedback message → email
 
-- **Table**: `public.feedback`
-- **Events**: `INSERT`
-- **URL path**: `/webhooks/feedback`
-- **Body**: default (`{ "type", "table", "schema", "record" }`)
+The floating widget inserts into `public.feedback`, then the **Next.js** route
+`POST /api/triggers/feedback-notify` forwards the row to your FastAPI backend’s
+`POST /webhooks/feedback`. Configure these **server** env vars on the frontend host
+(e.g. Vercel):
 
-Fires once per feedback submission from the floating widget.
+- **`BACKEND_URL`** — same base URL you would put in `install.sql` (FastAPI public URL).
+- **`WEBHOOK_SECRET`** — must match the backend’s `WEBHOOK_SECRET`.
+- **`SUPABASE_SERVICE_ROLE_KEY`** — required so anonymous submissions can be loaded and forwarded (RLS does not allow anon users to `SELECT` their row).
+
+Apply migration **`0007_feedback_select_self`** so logged-in users can `SELECT` their own feedback row after insert.
+
+Do **not** duplicate this with a Database Webhook on `feedback` INSERT unless you want two emails per submission.
 
 ## 2) `requests` — new request → email
 
@@ -36,7 +46,16 @@ Fires once per feedback submission from the floating widget.
 - **Events**: `INSERT`
 - **URL path**: `/webhooks/request`
 
-## 3) `profiles` — verification submitted OR provider enrolled → email
+## 3) `profiles` INSERT — new account → email
+
+- **Table**: `public.profiles`
+- **Events**: `INSERT`
+- **URL path**: `/webhooks/profile-insert`
+- **Body**: default (`record` is the new row)
+
+Fires when a profile row is created (typically right after **Auth** creates the user and `handle_new_user` inserts into `profiles`). This is separate from the verification/provider emails below.
+
+## 4) `profiles` — verification submitted OR provider enrolled → email
 
 - **Table**: `public.profiles`
 - **Events**: `UPDATE`
@@ -66,3 +85,12 @@ Both branches are independent and may fire on the same row update.
 
 - Use a long, random `WEBHOOK_SECRET` and never commit it.
 - Each webhook is independently retryable by Supabase; handlers are idempotent.
+
+## Troubleshooting
+
+- **`schema "supabase_functions" does not exist`** — Use the current
+  [`install.sql`](./install.sql) in this repo (pg_net-based). Do not use
+  older snippets that call `supabase_functions.http_request`.
+- **`permission denied for schema net`** / **`pg_net` missing** — Enable
+  the **pg_net** extension in **Database → Extensions** (the installer
+  also runs `create extension if not exists pg_net`).

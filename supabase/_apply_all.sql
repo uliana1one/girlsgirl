@@ -158,6 +158,11 @@ create policy feedback_select_admin on public.feedback
   for select
   using (public.is_admin());
 
+drop policy if exists feedback_select_self on public.feedback;
+create policy feedback_select_self on public.feedback
+  for select
+  using (user_id = auth.uid());
+
 -- admin audit: admin only.
 drop policy if exists admin_audit_insert_admin on public.admin_audit;
 create policy admin_audit_insert_admin on public.admin_audit
@@ -329,3 +334,30 @@ select
   count(*) as total_events
 from public.analytics_events
 group by event_name;
+
+-- 0006_service_role_profile_trigger.sql (see migrations folder)
+create or replace function public.block_privileged_profile_updates()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if coalesce((auth.jwt() ->> 'role'), '') = 'service_role' then
+    return new;
+  end if;
+
+  if not public.is_admin() then
+    if new.is_admin is distinct from old.is_admin then
+      raise exception 'cannot change is_admin';
+    end if;
+    if new.verification_status is distinct from old.verification_status then
+      raise exception 'cannot change verification_status';
+    end if;
+    if new.verification_words is distinct from old.verification_words then
+      raise exception 'cannot change verification_words';
+    end if;
+  end if;
+  return new;
+end;
+$$;
