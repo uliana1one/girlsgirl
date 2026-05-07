@@ -1,0 +1,439 @@
+"use client"
+
+import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { createClient } from "@/lib/supabase/client"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { User } from "@supabase/supabase-js"
+import { Plus, Clock, CheckCircle, AlertCircle, Briefcase, FileText, Loader2, Sparkles, XCircle } from "lucide-react"
+
+interface Profile {
+  id: string
+  full_name: string | null
+  verification_status: string
+  is_provider: boolean
+  provider_skills: string | null
+  provider_description: string | null
+}
+
+interface Request {
+  id: string
+  title: string
+  description: string
+  budget: string | null
+  status: string
+  created_at: string
+}
+
+interface DashboardContentProps {
+  user: User
+  profile: Profile | null
+  requests: Request[]
+}
+
+export function DashboardContent({ user, profile, requests }: DashboardContentProps) {
+  const router = useRouter()
+  const [activeTab, setActiveTab] = useState("overview")
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
+
+  // Request form
+  const [requestTitle, setRequestTitle] = useState("")
+  const [requestDescription, setRequestDescription] = useState("")
+  const [requestBudget, setRequestBudget] = useState("")
+
+  // Provider form
+  const [providerSkills, setProviderSkills] = useState(profile?.provider_skills || "")
+  const [providerDescription, setProviderDescription] = useState(profile?.provider_description || "")
+
+  const handleSubmitRequest = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    setSuccess(null)
+    setIsSubmitting(true)
+
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.from("requests").insert({
+        user_id: user.id,
+        title: requestTitle,
+        description: requestDescription,
+        budget: requestBudget || null,
+      })
+
+      if (error) {
+        setError(error.message)
+        return
+      }
+
+      setSuccess("Your request has been submitted! We'll match you with a provider soon.")
+      setRequestTitle("")
+      setRequestDescription("")
+      setRequestBudget("")
+      router.refresh()
+    } catch {
+      setError("Failed to submit request")
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleBecomeProvider = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setError(null)
+    setSuccess(null)
+    setIsSubmitting(true)
+
+    try {
+      const supabase = createClient()
+      const { error } = await supabase
+        .from("profiles")
+        .update({
+          is_provider: true,
+          provider_skills: providerSkills,
+          provider_description: providerDescription,
+        })
+        .eq("id", user.id)
+
+      if (error) {
+        setError(error.message)
+        return
+      }
+
+      setSuccess("You're now registered as a provider! We'll reach out when we have matching requests.")
+      router.refresh()
+    } catch {
+      setError("Failed to update profile")
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "pending":
+        return <Badge variant="secondary"><Clock className="h-3 w-3 mr-1" /> Pending</Badge>
+      case "matched":
+        return <Badge className="bg-primary"><Sparkles className="h-3 w-3 mr-1" /> Matched</Badge>
+      case "completed":
+        return <Badge variant="outline" className="border-green-500 text-green-600"><CheckCircle className="h-3 w-3 mr-1" /> Completed</Badge>
+      case "cancelled":
+        return <Badge variant="destructive"><XCircle className="h-3 w-3 mr-1" /> Cancelled</Badge>
+      default:
+        return <Badge variant="outline">{status}</Badge>
+    }
+  }
+
+  const getVerificationBadge = () => {
+    switch (profile?.verification_status) {
+      case "verified":
+        return <Badge className="bg-green-500"><CheckCircle className="h-3 w-3 mr-1" /> Verified</Badge>
+      case "rejected":
+        return <Badge variant="destructive"><AlertCircle className="h-3 w-3 mr-1" /> Rejected</Badge>
+      default:
+        return <Badge variant="secondary"><Clock className="h-3 w-3 mr-1" /> Pending Verification</Badge>
+    }
+  }
+
+  return (
+    <div className="space-y-8">
+      {/* Welcome Section */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold text-foreground">
+            Welcome{profile?.full_name ? `, ${profile.full_name}` : ""}!
+          </h1>
+          <div className="flex items-center gap-2 mt-2">
+            {getVerificationBadge()}
+            {profile?.is_provider && (
+              <Badge variant="outline" className="border-primary text-primary">
+                <Briefcase className="h-3 w-3 mr-1" /> Provider
+              </Badge>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Verification Warning */}
+      {profile?.verification_status === "pending" && (
+        <Alert className="border-primary/30 bg-primary/5">
+          <Clock className="h-4 w-4 text-primary" />
+          <AlertDescription className="text-foreground">
+            Your verification is being reviewed. You can still explore the platform while we verify your account.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Tabs */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="request">Submit Request</TabsTrigger>
+          <TabsTrigger value="provider">Become Provider</TabsTrigger>
+        </TabsList>
+
+        {/* Overview Tab */}
+        <TabsContent value="overview" className="space-y-6">
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* Quick Actions */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Quick Actions</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Button 
+                  onClick={() => setActiveTab("request")} 
+                  className="w-full justify-start"
+                  variant="outline"
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Submit a New Request
+                </Button>
+                {!profile?.is_provider && (
+                  <Button 
+                    onClick={() => setActiveTab("provider")} 
+                    className="w-full justify-start"
+                    variant="outline"
+                  >
+                    <Briefcase className="mr-2 h-4 w-4" />
+                    Become a Provider
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Stats */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Your Activity</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="text-center p-4 bg-accent/50 rounded-xl">
+                    <p className="text-3xl font-bold text-primary">{requests.length}</p>
+                    <p className="text-sm text-muted-foreground">Total Requests</p>
+                  </div>
+                  <div className="text-center p-4 bg-accent/50 rounded-xl">
+                    <p className="text-3xl font-bold text-primary">
+                      {requests.filter(r => r.status === "pending").length}
+                    </p>
+                    <p className="text-sm text-muted-foreground">Pending</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Recent Requests */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                Your Requests
+              </CardTitle>
+              <CardDescription>Track the status of your submitted requests</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {requests.length === 0 ? (
+                <div className="text-center py-8">
+                  <p className="text-muted-foreground mb-4">You haven&apos;t submitted any requests yet</p>
+                  <Button onClick={() => setActiveTab("request")}>
+                    <Plus className="mr-2 h-4 w-4" />
+                    Submit Your First Request
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {requests.map((request) => (
+                    <div 
+                      key={request.id} 
+                      className="border border-border rounded-xl p-4 hover:border-primary/30 transition-colors"
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="flex-1">
+                          <h3 className="font-semibold">{request.title}</h3>
+                          <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
+                            {request.description}
+                          </p>
+                          {request.budget && (
+                            <p className="text-sm text-primary mt-2">Budget: {request.budget}</p>
+                          )}
+                        </div>
+                        <div className="flex flex-col items-end gap-2">
+                          {getStatusBadge(request.status)}
+                          <span className="text-xs text-muted-foreground">
+                            {new Date(request.created_at).toLocaleDateString()}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Submit Request Tab */}
+        <TabsContent value="request">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Plus className="h-5 w-5" />
+                Submit a Request
+              </CardTitle>
+              <CardDescription>
+                Tell us what you need help with. We&apos;ll match you with a trusted provider from our community.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {error && (
+                <Alert variant="destructive" className="mb-4">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+              {success && (
+                <Alert className="mb-4 border-green-500/30 bg-green-500/5">
+                  <CheckCircle className="h-4 w-4 text-green-600" />
+                  <AlertDescription className="text-green-600">{success}</AlertDescription>
+                </Alert>
+              )}
+
+              <form onSubmit={handleSubmitRequest} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="requestTitle">What do you need help with?</Label>
+                  <Input
+                    id="requestTitle"
+                    placeholder="e.g., Website design, Legal advice, Photography..."
+                    value={requestTitle}
+                    onChange={(e) => setRequestTitle(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="requestDescription">Describe your request in detail</Label>
+                  <Textarea
+                    id="requestDescription"
+                    placeholder="Tell us more about what you need, any specific requirements, timeline, etc."
+                    value={requestDescription}
+                    onChange={(e) => setRequestDescription(e.target.value)}
+                    className="min-h-32"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="requestBudget">Budget (optional)</Label>
+                  <Input
+                    id="requestBudget"
+                    placeholder="e.g., $50-100, Negotiable, etc."
+                    value={requestBudget}
+                    onChange={(e) => setRequestBudget(e.target.value)}
+                  />
+                </div>
+
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Submitting...
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Submit Request
+                    </>
+                  )}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Become Provider Tab */}
+        <TabsContent value="provider">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Briefcase className="h-5 w-5" />
+                {profile?.is_provider ? "Your Provider Profile" : "Become a Provider"}
+              </CardTitle>
+              <CardDescription>
+                {profile?.is_provider 
+                  ? "Update your provider profile and skills"
+                  : "Share your skills and help other women in our community"
+                }
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {error && (
+                <Alert variant="destructive" className="mb-4">
+                  <AlertDescription>{error}</AlertDescription>
+                </Alert>
+              )}
+              {success && (
+                <Alert className="mb-4 border-green-500/30 bg-green-500/5">
+                  <CheckCircle className="h-4 w-4 text-green-600" />
+                  <AlertDescription className="text-green-600">{success}</AlertDescription>
+                </Alert>
+              )}
+
+              <form onSubmit={handleBecomeProvider} className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="providerSkills">Your Skills</Label>
+                  <Input
+                    id="providerSkills"
+                    placeholder="e.g., Web Design, Photography, Coaching, Legal..."
+                    value={providerSkills}
+                    onChange={(e) => setProviderSkills(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="providerDescription">Tell us about yourself</Label>
+                  <Textarea
+                    id="providerDescription"
+                    placeholder="Describe your experience, what services you offer, your availability, etc."
+                    value={providerDescription}
+                    onChange={(e) => setProviderDescription(e.target.value)}
+                    className="min-h-32"
+                    required
+                  />
+                </div>
+
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Saving...
+                    </>
+                  ) : profile?.is_provider ? (
+                    <>
+                      <CheckCircle className="mr-2 h-4 w-4" />
+                      Update Profile
+                    </>
+                  ) : (
+                    <>
+                      <Briefcase className="mr-2 h-4 w-4" />
+                      Register as Provider
+                    </>
+                  )}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}

@@ -1,0 +1,97 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+from uuid import UUID
+
+from supabase import Client, create_client
+
+from girlsgirl.domain.enums import RequestStatus, VerificationStatus
+from girlsgirl.domain.models import Match, Profile, Request
+from girlsgirl.infra.protocols import SupabaseGatewayProtocol
+
+
+@dataclass(frozen=True)
+class SupabaseGateway(SupabaseGatewayProtocol):
+    url: str
+    service_role_key: str
+
+    def _client(self) -> Client:
+        return create_client(self.url, self.service_role_key)
+
+    def get_profile(self, profile_id: UUID) -> Profile | None:
+        data = self._client().table("profiles").select("*").eq("id", str(profile_id)).maybe_single().execute()
+        if not data.data:
+            return None
+        return Profile.model_validate(data.data)
+
+    def list_pending_verifications(self) -> list[Profile]:
+        res = (
+            self._client()
+            .table("profiles")
+            .select("*")
+            .eq("verification_status", VerificationStatus.PENDING.value)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return [Profile.model_validate(r) for r in (res.data or [])]
+
+    def set_verification_status(
+        self,
+        *,
+        profile_id: UUID,
+        status: VerificationStatus,
+        reason: str | None,
+        actor: UUID,
+    ) -> None:
+        payload: dict[str, Any] = {"verification_status": status.value}
+        if reason is not None:
+            payload["verification_rejection_reason"] = reason
+        self._client().table("profiles").update(payload).eq("id", str(profile_id)).execute()
+
+    def list_open_requests(self) -> list[Request]:
+        res = (
+            self._client()
+            .table("requests")
+            .select("*")
+            .eq("status", RequestStatus.PENDING.value)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return [Request.model_validate(r) for r in (res.data or [])]
+
+    def list_verified_providers(self) -> list[Profile]:
+        res = (
+            self._client()
+            .table("profiles")
+            .select("*")
+            .eq("is_provider", True)
+            .eq("verification_status", VerificationStatus.VERIFIED.value)
+            .order("created_at", desc=True)
+            .execute()
+        )
+        return [Profile.model_validate(r) for r in (res.data or [])]
+
+    def create_match(self, *, request_id: UUID, provider_id: UUID, note: str | None, actor: UUID) -> Match:
+        payload: dict[str, Any] = {"request_id": str(request_id), "provider_id": str(provider_id), "note": note}
+        res = self._client().table("matches").insert(payload).select("*").single().execute()
+        return Match.model_validate(res.data)
+
+    def set_request_status(self, *, request_id: UUID, status: RequestStatus, actor: UUID) -> None:
+        self._client().table("requests").update({"status": status.value}).eq("id", str(request_id)).execute()
+
+    def create_audit_event(
+        self, *, actor: UUID, action: str, target_table: str, target_id: UUID, payload: dict | None
+    ) -> None:
+        event = {
+            "actor": str(actor),
+            "action": action,
+            "target_table": target_table,
+            "target_id": str(target_id),
+            "payload": payload,
+        }
+        self._client().table("admin_audit").insert(event).execute()
+
+
+__all__ = ["SupabaseGateway"]
+

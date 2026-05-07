@@ -1,0 +1,45 @@
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.12.0
+    hooks:
+      - id: ruff
+        args: ["--fix"]
+      - id: ruff-format
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.11.2
+    hooks:
+      - id: mypy
+        additional_dependencies:
+          - "pydantic>=2.0.0"
+          - "pydantic-settings>=2.0.0"
+          - "types-PyJWT"
+        args: ["--config-file=backend/pyproject.toml"]
+        files: ^backend/src/
+
+  - repo: local
+    hooks:
+      - id: pytest-unit
+        name: pytest (unit)
+        entry: bash -lc "source .venv/bin/activate && pytest -q backend/tests/unit"
+        language: system
+        pass_filenames: false
+
+      - id: duplicate-code
+        name: pylint (duplicate code)
+        entry: bash -lc "source .venv/bin/activate && pylint --disable=all --enable=duplicate-code backend/src"
+        language: system
+        pass_filenames: false
+
+      - id: detect-secrets
+        name: detect-secrets
+        entry: bash -lc "source .venv/bin/activate && detect-secrets scan --baseline .secrets.baseline"
+        language: system
+        pass_filenames: false

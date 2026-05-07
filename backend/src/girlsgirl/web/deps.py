@@ -1,0 +1,83 @@
+from __future__ import annotations
+
+from functools import lru_cache
+
+from fastapi import Depends, Header, Request
+
+from girlsgirl.auth.admin import current_admin as _current_admin
+from girlsgirl.auth.jwt import AuthenticatedUser
+from girlsgirl.auth.webhook import verify_webhook_secret
+from girlsgirl.infra.mailer import ResendMailer
+from girlsgirl.infra.protocols import MailerProtocol, SignerProtocol, SupabaseGatewayProtocol
+from girlsgirl.infra.signer import SupabaseSigner
+from girlsgirl.infra.supabase_gateway import SupabaseGateway
+from girlsgirl.services.verification import VerificationService
+from girlsgirl.settings import Settings, get_settings
+
+
+def settings() -> Settings:
+    return get_settings()
+
+
+@lru_cache
+def gateway_cached(s: Settings) -> SupabaseGatewayProtocol:
+    return SupabaseGateway(url=str(s.supabase_url), service_role_key=s.supabase_service_role_key)
+
+
+def gateway(s: Settings = Depends(settings)) -> SupabaseGatewayProtocol:
+    return gateway_cached(s)
+
+
+@lru_cache
+def signer_cached(s: Settings) -> SignerProtocol:
+    return SupabaseSigner(url=str(s.supabase_url), service_role_key=s.supabase_service_role_key)
+
+
+def signer(s: Settings = Depends(settings)) -> SignerProtocol:
+    return signer_cached(s)
+
+
+@lru_cache
+def mailer_cached(s: Settings) -> MailerProtocol:
+    if not s.resend_api_key or not s.email_from:
+        return ResendMailer(api_key="", email_from=str(s.admin_email))
+    return ResendMailer(api_key=s.resend_api_key, email_from=str(s.email_from))
+
+
+def mailer(s: Settings = Depends(settings)) -> MailerProtocol:
+    return mailer_cached(s)
+
+
+def verification_service(
+    s: Settings = Depends(settings),
+    g: SupabaseGatewayProtocol = Depends(gateway),
+    sig: SignerProtocol = Depends(signer),
+) -> VerificationService:
+    return VerificationService(gateway=g, signer=sig, signed_url_ttl_seconds=s.signed_url_ttl_seconds)
+
+
+def current_admin(
+    request: Request,
+    s: Settings = Depends(settings),
+    g: SupabaseGatewayProtocol = Depends(gateway),
+) -> AuthenticatedUser:
+    return _current_admin(request=request, jwt_secret=s.supabase_jwt_secret, gateway=g)
+
+
+def require_webhook_secret(
+    x_webhook_secret: str | None = Header(default=None),
+    s: Settings = Depends(settings),
+) -> None:
+    verify_webhook_secret(x_webhook_secret=x_webhook_secret, expected=s.webhook_secret)
+
+
+__all__ = [
+    "current_admin",
+    "gateway",
+    "mailer",
+    "require_webhook_secret",
+    "settings",
+    "signer",
+    "verification_service",
+]
+
