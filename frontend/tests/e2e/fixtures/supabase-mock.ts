@@ -9,7 +9,11 @@ type Recorded = {
 
 export async function installSupabaseRoutes(
   page: Page,
-  opts: { signupShouldFail?: "network" | "rejected" } = {},
+  opts: {
+    signupShouldFail?: "network" | "rejected"
+    signupNoSession?: boolean
+    uploadShouldFail?: boolean
+  } = {},
 ): Promise<Recorded> {
   const recorded: Recorded = { uploads: [], inserts: [], updates: [] }
 
@@ -39,13 +43,33 @@ export async function installSupabaseRoutes(
         })
         return
       }
+      // Real gotrue returns a session shape directly when confirmation is off,
+      // or a user shape when confirmation is on; supabase-js infers which is which.
+      const user = {
+        id: "00000000-0000-0000-0000-0000000000aa",
+        aud: "authenticated",
+        role: "authenticated",
+        email: body.email,
+        email_confirmed_at: opts.signupNoSession ? null : new Date().toISOString(),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        app_metadata: {},
+        user_metadata: body.data ?? {},
+      }
+      const responseBody = opts.signupNoSession
+        ? user
+        : {
+            access_token: "test-access-token",
+            refresh_token: "test-refresh-token",
+            expires_in: 3600,
+            expires_at: Math.floor(Date.now() / 1000) + 3600,
+            token_type: "bearer",
+            user,
+          }
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({
-          user: { id: "00000000-0000-0000-0000-0000000000aa", email: body.email },
-          session: null,
-        }),
+        body: JSON.stringify(responseBody),
       })
       return
     }
@@ -66,6 +90,18 @@ export async function installSupabaseRoutes(
       const objectPath = after.slice(slash + 1)
       const bytes = (req.postDataBuffer() ?? Buffer.alloc(0)).length
       recorded.uploads.push({ bucket, path: objectPath, bytes })
+      if (opts.uploadShouldFail) {
+        await route.fulfill({
+          status: 403,
+          contentType: "application/json",
+          body: JSON.stringify({
+            statusCode: "403",
+            error: "Unauthorized",
+            message: "new row violates row-level security policy",
+          }),
+        })
+        return
+      }
       await route.fulfill({
         status: 200,
         contentType: "application/json",

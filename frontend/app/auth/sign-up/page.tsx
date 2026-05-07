@@ -71,26 +71,58 @@ export default function SignUpPage() {
     }
   }
 
+  const pickMimeType = () => {
+    const candidates = [
+      "video/webm;codecs=vp9,opus",
+      "video/webm;codecs=vp8,opus",
+      "video/webm",
+    ]
+    for (const c of candidates) {
+      if (
+        typeof MediaRecorder !== "undefined" &&
+        typeof MediaRecorder.isTypeSupported === "function" &&
+        MediaRecorder.isTypeSupported(c)
+      ) {
+        return c
+      }
+    }
+    return "video/webm"
+  }
+
+  const releaseStream = () => {
+    if (videoRef.current) {
+      videoRef.current.srcObject = null
+    }
+    streamRef.current?.getTracks().forEach((t) => t.stop())
+    streamRef.current = null
+  }
+
   const startRecording = () => {
     if (!streamRef.current) return
-    
+
     chunksRef.current = []
-    const mediaRecorder = new MediaRecorder(streamRef.current)
+    const mimeType = pickMimeType()
+    const mediaRecorder = new MediaRecorder(streamRef.current, { mimeType })
     mediaRecorderRef.current = mediaRecorder
-    
+
     mediaRecorder.ondataavailable = (e) => {
       if (e.data.size > 0) {
         chunksRef.current.push(e.data)
       }
     }
-    
+
     mediaRecorder.onstop = () => {
-      const blob = new Blob(chunksRef.current, { type: "video/webm" })
+      const blob = new Blob(chunksRef.current, { type: mimeType })
       setRecordedBlob(blob)
       setRecordedUrl(URL.createObjectURL(blob))
+      // Camera off + clear live preview so playback is unambiguous and the
+      // device's recording indicator turns off.
+      releaseStream()
     }
-    
-    mediaRecorder.start()
+
+    // 250ms timeslice keeps EBML clusters small so the resulting WebM is
+    // properly seekable in <video controls>.
+    mediaRecorder.start(250)
     setIsRecording(true)
   }
 
@@ -101,12 +133,13 @@ export default function SignUpPage() {
     }
   }
 
-  const retakeVideo = () => {
+  const retakeVideo = async () => {
+    if (recordedUrl) {
+      URL.revokeObjectURL(recordedUrl)
+    }
     setRecordedBlob(null)
     setRecordedUrl(null)
-    if (videoRef.current && streamRef.current) {
-      videoRef.current.srcObject = streamRef.current
-    }
+    await startCamera()
   }
 
   const handleStep1Submit = (e: React.FormEvent) => {
@@ -156,30 +189,52 @@ export default function SignUpPage() {
         return
       }
 
-      if (data.user) {
-        // Upload verification video to Supabase Storage
-        const fileName = `${data.user.id}/verification_${Date.now()}.webm`
-        const { error: uploadError } = await supabase.storage
-          .from("verifications")
-          .upload(fileName, recordedBlob)
+      if (!data.user) {
+        setError("Sign up didn't return a user. Please try again.")
+        return
+      }
 
-        if (uploadError) {
-          console.error("Video upload error:", uploadError)
-          // Continue anyway - video can be re-uploaded later
-        }
+      // If email confirmation is enabled on the Supabase project, signUp returns
+      // no session; without a session, auth.uid() is null and Storage RLS will
+      // silently deny the upload. Bail early with an actionable message instead.
+      if (!data.session) {
+        setError(
+          "Your account is created, but email confirmation is required before " +
+            "we can upload your verification video. Disable 'Confirm email' in " +
+            "Supabase Auth settings (or confirm via the email link, then come " +
+            "back to record again).",
+        )
+        return
+      }
 
-        // Update profile with verification info
-        await supabase.from("profiles").update({
+      const fileName = `${data.user.id}/verification_${Date.now()}.webm`
+      const fileType = recordedBlob.type || "video/webm"
+      const { error: uploadError } = await supabase.storage
+        .from("verifications")
+        .upload(fileName, recordedBlob, { contentType: fileType, upsert: false })
+
+      if (uploadError) {
+        setError(`We couldn't upload your verification video: ${uploadError.message}`)
+        return
+      }
+
+      const { error: updateError } = await supabase
+        .from("profiles")
+        .update({
           verification_video_path: fileName,
           verification_words: verificationWords.join(", "),
           verification_status: "pending",
-        }).eq("id", data.user.id)
+        })
+        .eq("id", data.user.id)
+
+      if (updateError) {
+        setError(
+          `Your video uploaded but we couldn't link it to your profile: ${updateError.message}`,
+        )
+        return
       }
 
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach(t => t.stop())
-      }
-
+      releaseStream()
       void track(SIGNUP_COMPLETE)
       router.push("/auth/sign-up-success")
     } catch {
@@ -283,16 +338,19 @@ export default function SignUpPage() {
                 
                 <div className="relative aspect-video bg-muted rounded-xl overflow-hidden">
                   {recordedUrl ? (
-                    <video 
-                      src={recordedUrl} 
-                      controls 
+                    <video
+                      key="playback"
+                      src={recordedUrl}
+                      controls
+                      playsInline
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <video 
+                    <video
+                      key="live"
                       ref={videoRef}
-                      autoPlay 
-                      muted 
+                      autoPlay
+                      muted
                       playsInline
                       className="w-full h-full object-cover"
                     />

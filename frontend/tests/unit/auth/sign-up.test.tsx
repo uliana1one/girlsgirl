@@ -121,6 +121,18 @@ describe("SignUpPage step 2 (recording)", () => {
     await user.click(screen.getByRole("button", { name: /retake/i }))
     expect(await screen.findByRole("button", { name: /start recording/i })).toBeInTheDocument()
   })
+
+  it("stops the camera tracks once recording ends so the live feed isn't ambiguous", async () => {
+    const media = installMediaMocks()
+    const user = userEvent.setup()
+    render(<SignUpPage />)
+    await fillStep1(user)
+    await user.click(screen.getByRole("button", { name: /start recording/i }))
+    await user.click(screen.getByRole("button", { name: /stop recording/i }))
+    await screen.findByRole("button", { name: /complete sign up/i })
+
+    expect(media.stopTrack).toHaveBeenCalled()
+  })
 })
 
 describe("SignUpPage submit", () => {
@@ -184,6 +196,53 @@ describe("SignUpPage submit", () => {
     render(<SignUpPage />)
     await recordAndSubmit(user)
     expect(await screen.findByText(/an unexpected error occurred/i)).toBeInTheDocument()
+    expect(pushMock).not.toHaveBeenCalled()
+  })
+
+  it("warns and skips upload when signUp returns no session (email confirmation on)", async () => {
+    installMediaMocks()
+    const supa = buildSupabaseMock({ noSession: true })
+    createClientMock.mockReturnValue(supa.client)
+    const user = userEvent.setup()
+    render(<SignUpPage />)
+    await recordAndSubmit(user)
+
+    expect(
+      await screen.findByText(/email confirmation is required/i),
+    ).toBeInTheDocument()
+    expect(supa.upload).not.toHaveBeenCalled()
+    expect(supa.update).not.toHaveBeenCalled()
+    expect(pushMock).not.toHaveBeenCalled()
+  })
+
+  it("surfaces upload errors and does not redirect", async () => {
+    installMediaMocks()
+    const supa = buildSupabaseMock({
+      uploadError: { message: "new row violates row-level security policy" },
+    })
+    createClientMock.mockReturnValue(supa.client)
+    const user = userEvent.setup()
+    render(<SignUpPage />)
+    await recordAndSubmit(user)
+    expect(
+      await screen.findByText(/couldn't upload your verification video/i),
+    ).toBeInTheDocument()
+    expect(supa.update).not.toHaveBeenCalled()
+    expect(pushMock).not.toHaveBeenCalled()
+  })
+
+  it("surfaces profile update errors and does not redirect", async () => {
+    installMediaMocks()
+    const supa = buildSupabaseMock({
+      insertError: { message: "permission denied for table profiles" },
+    })
+    createClientMock.mockReturnValue(supa.client)
+    const user = userEvent.setup()
+    render(<SignUpPage />)
+    await recordAndSubmit(user)
+    expect(
+      await screen.findByText(/couldn't link it to your profile/i),
+    ).toBeInTheDocument()
     expect(pushMock).not.toHaveBeenCalled()
   })
 

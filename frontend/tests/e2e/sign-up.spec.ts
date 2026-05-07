@@ -108,6 +108,50 @@ test.describe("Sign-up + video verification", () => {
     expect(pageErrors).toHaveLength(0)
   })
 
+  test("when signUp returns no session (email confirmation on), upload is skipped and an actionable error is shown", async ({
+    page,
+  }) => {
+    const recorded = await installSupabaseRoutes(page, { signupNoSession: true })
+    await page.goto("/auth/sign-up")
+
+    await page.getByLabel(/full name/i).fill("Jane")
+    await page.getByLabel(/email/i).fill("jane@example.com")
+    await page.getByLabel(/^password$/i).fill("supersecret")
+    await page.getByRole("button", { name: /continue to verification/i }).click()
+
+    await page.getByRole("button", { name: /start recording/i }).click()
+    await page.waitForTimeout(500)
+    await page.getByRole("button", { name: /stop recording/i }).click()
+    await page.getByRole("button", { name: /complete sign up/i }).click()
+
+    await expect(page.locator("[data-slot=alert]")).toContainText(
+      /email confirmation is required/i,
+    )
+    expect(recorded.uploads).toHaveLength(0)
+    expect(recorded.updates.find((u) => u.table === "profiles")).toBeUndefined()
+    expect(page.url()).toContain("/auth/sign-up")
+  })
+
+  test("Storage RLS 403 is surfaced verbatim", async ({ page }) => {
+    await installSupabaseRoutes(page, { uploadShouldFail: true })
+    await page.goto("/auth/sign-up")
+
+    await page.getByLabel(/full name/i).fill("Jane")
+    await page.getByLabel(/email/i).fill("jane@example.com")
+    await page.getByLabel(/^password$/i).fill("supersecret")
+    await page.getByRole("button", { name: /continue to verification/i }).click()
+
+    await page.getByRole("button", { name: /start recording/i }).click()
+    await page.waitForTimeout(500)
+    await page.getByRole("button", { name: /stop recording/i }).click()
+    await page.getByRole("button", { name: /complete sign up/i }).click()
+
+    await expect(page.locator("[data-slot=alert]")).toContainText(
+      /couldn't upload your verification video/i,
+    )
+    expect(page.url()).toContain("/auth/sign-up")
+  })
+
   test("Supabase signUp 400 surfaces the server message", async ({ page }) => {
     await installSupabaseRoutes(page, { signupShouldFail: "rejected" })
     await page.goto("/auth/sign-up")

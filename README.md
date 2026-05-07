@@ -76,6 +76,21 @@ Security and privacy:
 
 ## Local development
 
+### 0) One-time Supabase project setup
+
+For the verification-video upload to actually land in Storage at signup time,
+the user's session needs to exist immediately after `supabase.auth.signUp()`.
+That means **disabling email confirmation** in Supabase:
+
+1. Open **Authentication → Providers → Email**
+2. Toggle **Confirm email** to **off**
+3. Save
+
+If you keep email confirmation on, the signup page now detects the missing
+session and shows an explicit error instead of silently failing — but the
+video isn't uploaded. (A future iteration could move the upload through the
+backend with the service role key, which would work either way.)
+
 ### 1) Frontend
 
 ```bash
