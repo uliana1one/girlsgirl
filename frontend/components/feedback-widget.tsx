@@ -13,16 +13,45 @@ export function FeedbackWidget() {
   const [message, setMessage] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  /** Set when feedback row saved but admin notify missed env or failed (still success for user). */
+  const [postSubmitNotice, setPostSubmitNotice] = useState<string | null>(null)
 
   const openWidget = () => {
     setIsOpen(true)
+    setPostSubmitNotice(null)
     void track(FEEDBACK_OPEN)
+  }
+
+  const notifyAdmin = async (body: Record<string, unknown>) => {
+    const res = await fetch("/api/triggers/feedback-notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      credentials: "include",
+    })
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean
+      skipped?: boolean
+      error?: string
+    }
+    if (!res.ok) {
+      setPostSubmitNotice(
+        "Your feedback was saved, but we couldn’t notify the team automatically. They can still see it in the database.",
+      )
+      return
+    }
+    if (data.skipped) {
+      setPostSubmitNotice(
+        "Your feedback was saved. Set BACKEND_URL and WEBHOOK_SECRET on the site host (Vercel) to receive admin emails.",
+      )
+    }
   }
 
   const handleSubmit = async () => {
     if (!message.trim()) return
 
     setIsSubmitting(true)
+    setPostSubmitNotice(null)
     try {
       const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
@@ -47,12 +76,13 @@ export function FeedbackWidget() {
           return
         }
 
-        void fetch("/api/triggers/feedback-notify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ id: row.id }),
-          credentials: "include",
-        }).catch(() => {})
+        try {
+          await notifyAdmin({ id: row.id })
+        } catch {
+          setPostSubmitNotice(
+            "Your feedback was saved, but notifying the team failed (network error).",
+          )
+        }
       } else {
         const { error } = await supabase.from("feedback").insert(payload)
         if (error) {
@@ -60,16 +90,17 @@ export function FeedbackWidget() {
           return
         }
 
-        void fetch("/api/triggers/feedback-notify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+        try {
+          await notifyAdmin({
             anon: true,
             message: trimmed,
             page_url: pageUrl,
-          }),
-          credentials: "include",
-        }).catch(() => {})
+          })
+        } catch {
+          setPostSubmitNotice(
+            "Your feedback was saved, but notifying the team failed (network error).",
+          )
+        }
       }
 
       void track(FEEDBACK_SUBMIT)
@@ -78,7 +109,8 @@ export function FeedbackWidget() {
       setTimeout(() => {
         setIsOpen(false)
         setSubmitted(false)
-      }, 2000)
+        setPostSubmitNotice(null)
+      }, 4000)
     } catch (error) {
       console.error("Failed to submit feedback:", error)
     } finally {
@@ -110,9 +142,14 @@ export function FeedbackWidget() {
      
           
           {submitted ? (
-            <div className="flex items-center justify-center gap-2 py-8 text-primary">
-              <Check className="h-5 w-5" />
-              <span className="font-medium">Thank you!</span>
+            <div className="flex flex-col items-center gap-2 py-8 text-center px-1">
+              <div className="flex items-center justify-center gap-2 text-primary">
+                <Check className="h-5 w-5" />
+                <span className="font-medium">Thank you!</span>
+              </div>
+              {postSubmitNotice ? (
+                <p className="text-xs text-amber-800 dark:text-amber-200 max-w-full">{postSubmitNotice}</p>
+              ) : null}
             </div>
           ) : (
             <>
