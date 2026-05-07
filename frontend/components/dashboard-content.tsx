@@ -13,6 +13,13 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { User } from "@supabase/supabase-js"
 import { Plus, Clock, CheckCircle, AlertCircle, Briefcase, FileText, Loader2, Sparkles, XCircle } from "lucide-react"
+import { track } from "@/lib/analytics"
+import {
+  PROVIDER_COMPLETE,
+  PROVIDER_START,
+  REQUEST_COMPLETE,
+  REQUEST_START,
+} from "@/lib/analytics-events"
 
 interface Profile {
   id: string
@@ -54,6 +61,12 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
   const [providerSkills, setProviderSkills] = useState(profile?.provider_skills || "")
   const [providerDescription, setProviderDescription] = useState(profile?.provider_description || "")
 
+  const handleTabChange = (value: string) => {
+    setActiveTab(value)
+    if (value === "request") void track(REQUEST_START)
+    if (value === "provider" && !profile?.is_provider) void track(PROVIDER_START)
+  }
+
   const handleSubmitRequest = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
@@ -74,6 +87,7 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
         return
       }
 
+      void track(REQUEST_COMPLETE)
       setSuccess("Your request has been submitted! We'll match you with a provider soon.")
       setRequestTitle("")
       setRequestDescription("")
@@ -108,6 +122,7 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
         return
       }
 
+      if (!profile?.is_provider) void track(PROVIDER_COMPLETE)
       setSuccess("You're now registered as a provider! We'll reach out when we have matching requests.")
       router.refresh()
     } catch {
@@ -173,7 +188,7 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
       )}
 
       {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="request">Submit Request</TabsTrigger>
@@ -190,7 +205,7 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
               </CardHeader>
               <CardContent className="space-y-3">
                 <Button 
-                  onClick={() => setActiveTab("request")} 
+                  onClick={() => handleTabChange("request")} 
                   className="w-full justify-start"
                   variant="outline"
                 >
@@ -199,7 +214,7 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
                 </Button>
                 {!profile?.is_provider && (
                   <Button 
-                    onClick={() => setActiveTab("provider")} 
+                    onClick={() => handleTabChange("provider")} 
                     className="w-full justify-start"
                     variant="outline"
                   >
@@ -245,7 +260,7 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
               {requests.length === 0 ? (
                 <div className="text-center py-8">
                   <p className="text-muted-foreground mb-4">You haven&apos;t submitted any requests yet</p>
-                  <Button onClick={() => setActiveTab("request")}>
+                  <Button onClick={() => handleTabChange("request")}>
                     <Plus className="mr-2 h-4 w-4" />
                     Submit Your First Request
                   </Button>

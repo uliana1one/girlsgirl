@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/server"
 import { Navbar } from "@/components/navbar"
 import { FeedbackWidget } from "@/components/feedback-widget"
+import { TrackOnMount } from "@/components/track-on-mount"
+import { LANDING_VIEW } from "@/lib/analytics-events"
 import { Heart, Shield, Users, ArrowRight, Sparkles } from "lucide-react"
 
 export default async function Home() {
@@ -11,6 +13,7 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <TrackOnMount event={LANDING_VIEW} />
       <Navbar user={user} />
       
       <main className="flex-1">

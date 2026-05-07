@@ -5,6 +5,8 @@ import { MessageCircleQuestion, X, Send, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { createClient } from "@/lib/supabase/client"
+import { track } from "@/lib/analytics"
+import { FEEDBACK_OPEN, FEEDBACK_SUBMIT } from "@/lib/analytics-events"
 
 export function FeedbackWidget() {
   const [isOpen, setIsOpen] = useState(false)
@@ -12,20 +14,26 @@ export function FeedbackWidget() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
+  const openWidget = () => {
+    setIsOpen(true)
+    void track(FEEDBACK_OPEN)
+  }
+
   const handleSubmit = async () => {
     if (!message.trim()) return
-    
+
     setIsSubmitting(true)
     try {
       const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
-      
+
       await supabase.from("feedback").insert({
         user_id: user?.id || null,
         message: message.trim(),
         page_url: window.location.pathname,
       })
-      
+
+      void track(FEEDBACK_SUBMIT)
       setSubmitted(true)
       setMessage("")
       setTimeout(() => {
@@ -81,7 +89,7 @@ export function FeedbackWidget() {
         </div>
       ) : (
         <Button
-          onClick={() => setIsOpen(true)}
+          onClick={openWidget}
           size="lg"
           className="rounded-full shadow-lg h-14 w-14 p-0"
         >

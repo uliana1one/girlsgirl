@@ -8,9 +8,15 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from girlsgirl.auth.jwt import AuthenticatedUser
+from girlsgirl.services.analytics import AnalyticsService
 from girlsgirl.services.matching import MatchService
 from girlsgirl.services.verification import VerificationService
-from girlsgirl.web.deps import current_admin, match_service, verification_service
+from girlsgirl.web.deps import (
+    analytics_service,
+    current_admin,
+    match_service,
+    verification_service,
+)
 
 router = APIRouter()
 
@@ -26,12 +32,14 @@ def queue(
     admin: AuthenticatedUser = Depends(current_admin),
     svc: VerificationService = Depends(verification_service),
     match: MatchService = Depends(match_service),
+    analytics: AnalyticsService = Depends(analytics_service),
 ) -> str:
     tmpl = _env.get_template("queue.html")
     return tmpl.render(
         pending=svc.list_pending(),
         requests=match.list_open_requests(),
         providers=match.list_verified_providers(),
+        analytics=analytics.snapshot(),
         admin=admin,
     )
 

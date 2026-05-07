@@ -122,5 +122,19 @@ class SupabaseGateway(SupabaseGatewayProtocol):
         }
         self._client().table("admin_audit").insert(event).execute()
 
+    def fetch_analytics_summary(self) -> dict[str, dict[str, int]]:
+        res = self._client().table("analytics_summary").select("*").execute()
+        out: dict[str, dict[str, int]] = {}
+        for raw in res.data or []:
+            row: dict[str, Any] = dict(raw) if isinstance(raw, dict) else {}
+            name = str(row.get("event_name") or "")
+            if not name:
+                continue
+            out[name] = {
+                "unique_people": int(row.get("unique_people") or 0),
+                "total_events": int(row.get("total_events") or 0),
+            }
+        return out
+
 
 __all__ = ["SupabaseGateway"]

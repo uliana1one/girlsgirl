@@ -10,6 +10,8 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { FeedbackWidget } from "@/components/feedback-widget"
+import { track, trackOncePerSession } from "@/lib/analytics"
+import { SIGNUP_COMPLETE, SIGNUP_START } from "@/lib/analytics-events"
 import { ArrowLeft, ArrowRight, Loader2, Video, RefreshCw, Check } from "lucide-react"
 
 const VERIFICATION_WORDS = [
@@ -40,14 +42,13 @@ export default function SignUpPage() {
   const streamRef = useRef<MediaStream | null>(null)
 
   useEffect(() => {
-    // Generate random verification words
+    trackOncePerSession(SIGNUP_START)
     const randomWords = VERIFICATION_WORDS[Math.floor(Math.random() * VERIFICATION_WORDS.length)]
     setVerificationWords(randomWords)
-    
+
     return () => {
-      // Cleanup stream when component unmounts
       if (streamRef.current) {
-        streamRef.current.getTracks().forEach(track => track.stop())
+        streamRef.current.getTracks().forEach(t => t.stop())
       }
     }
   }, [])
@@ -171,11 +172,11 @@ export default function SignUpPage() {
         }).eq("id", data.user.id)
       }
 
-      // Stop camera
       if (streamRef.current) {
-        streamRef.current.getTracks().forEach(track => track.stop())
+        streamRef.current.getTracks().forEach(t => t.stop())
       }
 
+      void track(SIGNUP_COMPLETE)
       router.push("/auth/sign-up-success")
     } catch {
       setError("An unexpected error occurred")

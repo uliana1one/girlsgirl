@@ -41,6 +41,18 @@ Webhooks (Supabase Database Webhooks → backend):
 - You manually match requests to providers in `/admin/queue`.
 - Users can send quick platform feedback from any page (stored in `feedback`, optionally emailed via webhook).
 
+## Funnel tracking
+
+The app records lightweight, privacy-respecting analytics events into Supabase (`analytics_events`) with RLS that only the admin can read. Funnel pairs are surfaced on `/admin/queue`:
+
+- **Landing page views** (`landing_view`)
+- **Sign-up**: `signup_start` → `signup_complete`
+- **Feedback**: `feedback_open` → `feedback_submit`
+- **Submit request**: `request_start` → `request_complete`
+- **Become provider**: `provider_start` → `provider_complete`
+
+"Different people" is computed as `count(distinct coalesce(user_id, anonymous_id))`. The anonymous ID is a UUID kept in `localStorage`. Event names are defined in one place per side (`frontend/lib/analytics-events.ts` and `backend/src/girlsgirl/domain/analytics_events.py`).
+
 ## Data model (Supabase)
 
 SQL migrations are in `supabase/migrations/`:
@@ -50,6 +62,7 @@ SQL migrations are in `supabase/migrations/`:
 - `matches`: manual matches you create
 - `feedback`: lightweight feedback messages
 - `admin_audit`: audit trail for admin actions
+- `analytics_events`: funnel events (insert open to all, read admin only)
 
 Security and privacy:
 
