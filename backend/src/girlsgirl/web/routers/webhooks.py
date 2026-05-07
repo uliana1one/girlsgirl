@@ -4,15 +4,23 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 
-from girlsgirl.infra.protocols import MailerProtocol
+from girlsgirl.infra.protocols import MailerProtocol, SignerProtocol
+from girlsgirl.services.notifications import (
+    build_feedback_email,
+    build_provider_email,
+    build_request_email,
+    build_verification_email,
+    is_provider_enrollment,
+    is_verification_submission,
+)
 from girlsgirl.settings import Settings
-from girlsgirl.web.deps import mailer, require_webhook_secret, settings
+from girlsgirl.web.deps import mailer, require_webhook_secret, settings, signer
 
 router = APIRouter(dependencies=[Depends(require_webhook_secret)])
 
 
-def _record(payload: dict[str, Any]) -> dict[str, Any]:
-    record = payload.get("record")
+def _record(payload: dict[str, Any], key: str = "record") -> dict[str, Any]:
+    record = payload.get(key)
     if not isinstance(record, dict):
         return {}
     return record
@@ -24,11 +32,10 @@ def feedback(
     m: MailerProtocol = Depends(mailer),
     s: Settings = Depends(settings),
 ) -> dict:
-    rec = _record(payload)
-    msg = (rec.get("message") or "").strip()
-    page_url = rec.get("page_url") or ""
-    if msg:
-        m.send(to=str(s.admin_email), subject="New feedback", html=f"<p>{msg}</p><p>{page_url}</p>")
+    built = build_feedback_email(_record(payload))
+    if built is not None:
+        subject, html = built
+        m.send(to=str(s.admin_email), subject=subject, html=html)
     return {"ok": True}
 
 
@@ -38,21 +45,49 @@ def request(
     m: MailerProtocol = Depends(mailer),
     s: Settings = Depends(settings),
 ) -> dict:
-    rec = _record(payload)
-    title = (rec.get("title") or "").strip()
-    desc = (rec.get("description") or "").strip()
-    if title:
-        m.send(
-            to=str(s.admin_email),
-            subject=f"New request: {title}",
-            html=f"<p><strong>{title}</strong></p><p>{desc}</p>",
-        )
+    built = build_request_email(_record(payload))
+    if built is not None:
+        subject, html = built
+        m.send(to=str(s.admin_email), subject=subject, html=html)
+    return {"ok": True}
+
+
+@router.post("/profile")
+def profile(
+    payload: dict[str, Any],
+    m: MailerProtocol = Depends(mailer),
+    sig: SignerProtocol = Depends(signer),
+    s: Settings = Depends(settings),
+) -> dict:
+    """Notify admin when a profile transitions into 'verification submitted' or
+    'provider signup'. Both branches are independent and may fire on the same row.
+    """
+
+    record = _record(payload)
+    old_record = _record(payload, key="old_record")
+
+    if is_verification_submission(record, old_record):
+        signed_url: str | None = None
+        path = (record.get("verification_video_path") or "").strip()
+        if path:
+            try:
+                signed_url = sig.create_signed_verification_url(
+                    path=path, ttl_seconds=s.signed_url_ttl_seconds
+                )
+            except Exception:
+                signed_url = None
+        subject, html = build_verification_email(record, signed_video_url=signed_url)
+        m.send(to=str(s.admin_email), subject=subject, html=html)
+
+    if is_provider_enrollment(record, old_record):
+        subject, html = build_provider_email(record)
+        m.send(to=str(s.admin_email), subject=subject, html=html)
+
     return {"ok": True}
 
 
 @router.post("/match")
 def match(payload: dict[str, Any]) -> dict:
-    # Kept minimal for MVP; can be extended to notify requester/provider by email.
     return {"ok": True}
 
 

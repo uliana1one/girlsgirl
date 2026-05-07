@@ -29,8 +29,12 @@ Women-only platform to request paid help and sign up as a provider. Built with *
 
 Webhooks (Supabase Database Webhooks → backend):
 
-- **`POST /webhooks/feedback`**: emails you on new feedback (current behavior: sends to `ADMIN_EMAIL`).
-- **`POST /webhooks/request`**: emails you on new requests (current behavior: sends to `ADMIN_EMAIL`).
+- **`POST /webhooks/feedback`**: emails `ADMIN_EMAIL` on every new feedback submission.
+- **`POST /webhooks/request`**: emails `ADMIN_EMAIL` on every new request.
+- **`POST /webhooks/profile`**: emails `ADMIN_EMAIL` when a profile transitions
+  into "verification submitted" (includes a short-lived signed URL to view the
+  video) or "provider signup" (with the user's skills + description). Both
+  branches can fire on the same UPDATE.
 - **`POST /webhooks/match`**: reserved for later (currently no-op).
 
 ## Basic functionality (MVP)

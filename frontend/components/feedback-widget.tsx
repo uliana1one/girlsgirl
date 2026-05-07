@@ -62,6 +62,13 @@ export function FeedbackWidget() {
               <X className="h-4 w-4" />
             </Button>
           </div>
+          <p className="text-sm text-muted-foreground mb-3">
+            or email the founder at{" "}
+            <a href="mailto:zawulyana@gmail.com" className="text-primary hover:underline font-medium">
+              zawulyana@gmail.com
+            </a>.
+          </p>
+     
           
           {submitted ? (
             <div className="flex items-center justify-center gap-2 py-8 text-primary">
@@ -71,7 +78,7 @@ export function FeedbackWidget() {
           ) : (
             <>
               <Textarea
-                placeholder="Can&apos;t find a function? Have a suggestion? Let us know..."
+                placeholder="Can&apos;t find a function? Have an issue? Let us know! We'll try to respond within 24 hours."
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 className="min-h-24 resize-none mb-3"

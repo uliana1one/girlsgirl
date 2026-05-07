@@ -1,0 +1,110 @@
+"""Pure email composition helpers.
+
+Each builder returns ``(subject, html)`` so the router stays a thin orchestrator
+and copy/links live in one place.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+
+def _esc(value: str) -> str:
+    return (
+        value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+    )
+
+
+def build_feedback_email(record: dict[str, Any]) -> tuple[str, str] | None:
+    msg = (record.get("message") or "").strip()
+    if not msg:
+        return None
+    page_url = (record.get("page_url") or "").strip()
+    html = f"<p>{_esc(msg)}</p>"
+    if page_url:
+        html += f"<p>Page: <code>{_esc(page_url)}</code></p>"
+    return ("New feedback", html)
+
+
+def build_request_email(record: dict[str, Any]) -> tuple[str, str] | None:
+    title = (record.get("title") or "").strip()
+    if not title:
+        return None
+    desc = (record.get("description") or "").strip()
+    budget = (record.get("budget") or "").strip()
+    user_id = record.get("user_id") or ""
+    html = f"<p><strong>{_esc(title)}</strong></p><p>{_esc(desc)}</p>"
+    if budget:
+        html += f"<p>Budget: {_esc(budget)}</p>"
+    if user_id:
+        html += f"<p>From user: <code>{_esc(str(user_id))}</code></p>"
+    return (f"New request: {title}", html)
+
+
+def is_verification_submission(record: dict[str, Any], old_record: dict[str, Any]) -> bool:
+    """Did the user just upload a verification video for the first time?"""
+
+    new_path = (record.get("verification_video_path") or "").strip()
+    old_path = (old_record.get("verification_video_path") or "").strip()
+    if not new_path or new_path == old_path:
+        return False
+    return (record.get("verification_status") or "") == "pending"
+
+
+def is_provider_enrollment(record: dict[str, Any], old_record: dict[str, Any]) -> bool:
+    """Did the user just flip ``is_provider`` from false to true?"""
+
+    return bool(record.get("is_provider")) and not bool(old_record.get("is_provider"))
+
+
+def build_verification_email(
+    record: dict[str, Any],
+    *,
+    signed_video_url: str | None,
+) -> tuple[str, str]:
+    full_name = (record.get("full_name") or "").strip() or "(no name on file)"
+    profile_id = record.get("id") or ""
+    words = (record.get("verification_words") or "").strip()
+    parts = [
+        f"<p><strong>{_esc(full_name)}</strong> just submitted a video for verification.</p>",
+        f"<p>Profile id: <code>{_esc(str(profile_id))}</code></p>",
+    ]
+    if words:
+        parts.append(f"<p>Expected words: <em>{_esc(words)}</em></p>")
+    if signed_video_url:
+        parts.append(
+            f'<p><a href="{_esc(signed_video_url)}">Watch the verification video</a> '
+            "(link expires soon).</p>"
+        )
+    else:
+        parts.append("<p>(No signed video URL could be generated.)</p>")
+    parts.append(
+        '<p>Approve or reject in the admin queue: <a href="/admin/queue">/admin/queue</a></p>'
+    )
+    return (f"Verification submitted: {full_name}", "".join(parts))
+
+
+def build_provider_email(record: dict[str, Any]) -> tuple[str, str]:
+    full_name = (record.get("full_name") or "").strip() or "(no name on file)"
+    skills = (record.get("provider_skills") or "").strip()
+    desc = (record.get("provider_description") or "").strip()
+    profile_id = record.get("id") or ""
+    parts = [
+        f"<p><strong>{_esc(full_name)}</strong> wants to enroll as a provider.</p>",
+        f"<p>Profile id: <code>{_esc(str(profile_id))}</code></p>",
+    ]
+    if skills:
+        parts.append(f"<p>Skills: {_esc(skills)}</p>")
+    if desc:
+        parts.append(f"<p>About: {_esc(desc)}</p>")
+    return (f"Provider signup: {full_name}", "".join(parts))
+
+
+__all__ = [
+    "build_feedback_email",
+    "build_provider_email",
+    "build_request_email",
+    "build_verification_email",
+    "is_provider_enrollment",
+    "is_verification_submission",
+]
