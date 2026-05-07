@@ -2,7 +2,9 @@ import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const insertMock = vi.fn().mockResolvedValue({ error: null })
+const singleMock = vi.fn().mockResolvedValue({ data: { id: "fb-1" }, error: null })
+const selectMock = vi.fn().mockReturnValue({ single: singleMock })
+const insertMock = vi.fn().mockReturnValue({ select: selectMock })
 const fromMock = vi.fn().mockReturnValue({ insert: insertMock })
 const getUserMock = vi.fn().mockResolvedValue({ data: { user: { id: "user-1" } } })
 
@@ -18,13 +20,19 @@ vi.mock("@/lib/analytics", () => ({
   track: (...args: unknown[]) => trackMock(...args),
 }))
 
+const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true }) })
+vi.stubGlobal("fetch", fetchMock)
+
 import { FeedbackWidget } from "@/components/feedback-widget"
 
 beforeEach(() => {
   insertMock.mockClear()
+  selectMock.mockClear()
+  singleMock.mockClear()
   fromMock.mockClear()
   getUserMock.mockClear()
   trackMock.mockClear()
+  fetchMock.mockClear()
 })
 
 describe("FeedbackWidget", () => {
@@ -49,6 +57,15 @@ describe("FeedbackWidget", () => {
       message: "Cannot find dashboard",
       page_url: "/dashboard",
     })
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/triggers/feedback-notify",
+        expect.objectContaining({
+          method: "POST",
+          body: JSON.stringify({ id: "fb-1" }),
+        }),
+      ),
+    )
     expect(trackMock).toHaveBeenCalledWith("feedback_submit")
     expect(await screen.findByText(/thank you/i)).toBeInTheDocument()
   })

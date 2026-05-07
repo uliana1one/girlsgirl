@@ -26,12 +26,51 @@ export function FeedbackWidget() {
     try {
       const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
+      const trimmed = message.trim()
+      const pageUrl = window.location.pathname
 
-      await supabase.from("feedback").insert({
+      const payload = {
         user_id: user?.id || null,
-        message: message.trim(),
-        page_url: window.location.pathname,
-      })
+        message: trimmed,
+        page_url: pageUrl,
+      }
+
+      if (user) {
+        const { data: row, error } = await supabase
+          .from("feedback")
+          .insert(payload)
+          .select("id")
+          .single()
+
+        if (error) {
+          console.error("Failed to submit feedback:", error)
+          return
+        }
+
+        void fetch("/api/triggers/feedback-notify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: row.id }),
+          credentials: "include",
+        }).catch(() => {})
+      } else {
+        const { error } = await supabase.from("feedback").insert(payload)
+        if (error) {
+          console.error("Failed to submit feedback:", error)
+          return
+        }
+
+        void fetch("/api/triggers/feedback-notify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            anon: true,
+            message: trimmed,
+            page_url: pageUrl,
+          }),
+          credentials: "include",
+        }).catch(() => {})
+      }
 
       void track(FEEDBACK_SUBMIT)
       setSubmitted(true)

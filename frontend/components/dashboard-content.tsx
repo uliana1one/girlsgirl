@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
@@ -11,8 +11,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import Link from "next/link"
 import { User } from "@supabase/supabase-js"
-import { Plus, Clock, CheckCircle, AlertCircle, Briefcase, FileText, Loader2, Sparkles, XCircle } from "lucide-react"
+import { Plus, Clock, CheckCircle, AlertCircle, Briefcase, FileText, Loader2, Shield, Sparkles, XCircle } from "lucide-react"
 import { track } from "@/lib/analytics"
 import {
   PROVIDER_COMPLETE,
@@ -26,6 +27,7 @@ interface Profile {
   full_name: string | null
   verification_status: string
   is_provider: boolean
+  is_admin?: boolean | null
   provider_skills: string | null
   provider_description: string | null
 }
@@ -45,8 +47,23 @@ interface DashboardContentProps {
   requests: Request[]
 }
 
+/** Stable calendar date for SSR + hydration (avoids locale mismatch). */
+function formatRequestDate(iso: string): string {
+  const d = new Date(iso)
+  const y = d.getUTCFullYear()
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0")
+  const day = String(d.getUTCDate()).padStart(2, "0")
+  return `${y}-${m}-${day}`
+}
+
 export function DashboardContent({ user, profile, requests }: DashboardContentProps) {
   const router = useRouter()
+  const [localRequests, setLocalRequests] = useState<Request[]>(requests)
+
+  useEffect(() => {
+    setLocalRequests(requests)
+  }, [requests])
+
   const [activeTab, setActiveTab] = useState("overview")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -75,12 +92,16 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
 
     try {
       const supabase = createClient()
-      const { error } = await supabase.from("requests").insert({
-        user_id: user.id,
-        title: requestTitle,
-        description: requestDescription,
-        budget: requestBudget || null,
-      })
+      const { data: newRequest, error } = await supabase
+        .from("requests")
+        .insert({
+          user_id: user.id,
+          title: requestTitle,
+          description: requestDescription,
+          budget: requestBudget || null,
+        })
+        .select("id, title, description, budget, status, created_at")
+        .single()
 
       if (error) {
         setError(error.message)
@@ -92,7 +113,9 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
       setRequestTitle("")
       setRequestDescription("")
       setRequestBudget("")
-      router.refresh()
+      if (newRequest) {
+        setLocalRequests((prev) => [newRequest as Request, ...prev])
+      }
     } catch {
       setError("Failed to submit request")
     } finally {
@@ -173,8 +196,21 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
                 <Briefcase className="h-3 w-3 mr-1" /> Provider
               </Badge>
             )}
+            {profile?.is_admin && (
+              <Badge variant="outline" className="border-amber-500 text-amber-600">
+                <Shield className="h-3 w-3 mr-1" /> Admin
+              </Badge>
+            )}
           </div>
         </div>
+        {profile?.is_admin && (
+          <Link href="/admin/queue">
+            <Button variant="outline" className="border-amber-500 text-amber-700 hover:bg-amber-50">
+              <Shield className="mr-2 h-4 w-4" />
+              Open Admin Console
+            </Button>
+          </Link>
+        )}
       </div>
 
       {/* Verification Warning */}
@@ -233,12 +269,12 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
               <CardContent>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="text-center p-4 bg-accent/50 rounded-xl">
-                    <p className="text-3xl font-bold text-primary">{requests.length}</p>
+                    <p className="text-3xl font-bold text-primary">{localRequests.length}</p>
                     <p className="text-sm text-muted-foreground">Total Requests</p>
                   </div>
                   <div className="text-center p-4 bg-accent/50 rounded-xl">
                     <p className="text-3xl font-bold text-primary">
-                      {requests.filter(r => r.status === "pending").length}
+                      {localRequests.filter(r => r.status === "pending").length}
                     </p>
                     <p className="text-sm text-muted-foreground">Pending</p>
                   </div>
@@ -257,7 +293,7 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
               <CardDescription>Track the status of your submitted requests</CardDescription>
             </CardHeader>
             <CardContent>
-              {requests.length === 0 ? (
+              {localRequests.length === 0 ? (
                 <div className="text-center py-8">
                   <p className="text-muted-foreground mb-4">You haven&apos;t submitted any requests yet</p>
                   <Button onClick={() => handleTabChange("request")}>
@@ -267,7 +303,7 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {requests.map((request) => (
+                  {localRequests.map((request) => (
                     <div 
                       key={request.id} 
                       className="border border-border rounded-xl p-4 hover:border-primary/30 transition-colors"
@@ -285,7 +321,7 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
                         <div className="flex flex-col items-end gap-2">
                           {getStatusBadge(request.status)}
                           <span className="text-xs text-muted-foreground">
-                            {new Date(request.created_at).toLocaleDateString()}
+                            {formatRequestDate(request.created_at)}
                           </span>
                         </div>
                       </div>
