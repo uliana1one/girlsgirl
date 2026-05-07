@@ -10,7 +10,11 @@
     <header class="border-b bg-white">
       <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
         <div class="font-semibold">Girl's Girl — Admin Queue</div>
-        <div class="text-sm text-slate-500">Minimal / private</div>
+        <div class="flex items-center gap-4 text-sm">
+          <a href="{% if frontend_base %}{{ frontend_base }}/dashboard{% else %}/dashboard{% endif %}" class="text-slate-600 hover:text-slate-900 underline">Dashboard</a>
+          <a href="{% if frontend_base %}{{ frontend_base }}/auth/sign-out{% else %}/auth/sign-out{% endif %}" class="text-slate-600 hover:text-slate-900 underline">Sign out</a>
+          <span class="text-slate-400 hidden sm:inline">Minimal / private</span>
+        </div>
       </div>
     </header>
     <main class="max-w-5xl mx-auto px-4 py-8">

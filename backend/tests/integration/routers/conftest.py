@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from girlsgirl.auth.jwt import AuthenticatedUser
 from girlsgirl.web import deps
+from girlsgirl.web.error_handlers import register_domain_error_handlers
 from girlsgirl.web.routers import admin as admin_router
 from girlsgirl.web.routers import health as health_router
 from girlsgirl.web.routers import webhooks as webhooks_router
@@ -19,6 +20,7 @@ ADMIN_SUB = UUID("00000000-0000-0000-0000-0000000000aa")
 
 def _build_app() -> FastAPI:
     app = FastAPI()
+    register_domain_error_handlers(app)
     app.include_router(health_router.router)
     app.include_router(webhooks_router.router, prefix="/webhooks")
     app.include_router(admin_router.router, prefix="/admin")
@@ -54,7 +56,7 @@ def client_factory(fakes: dict) -> Iterator:
                 raise HTTPException(status_code=401, detail="missing auth token")
 
             app.dependency_overrides[deps.current_admin] = _no_admin
-        return TestClient(app)
+        return TestClient(app, raise_server_exceptions=False)
 
     yield make
     app.dependency_overrides.clear()

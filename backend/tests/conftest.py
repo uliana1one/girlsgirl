@@ -9,7 +9,7 @@ os.environ.setdefault("SUPABASE_ANON_KEY", "anon-test")
 os.environ.setdefault("SUPABASE_SERVICE_ROLE_KEY", "service-test")
 os.environ.setdefault("SUPABASE_JWT_SECRET", "test-jwt-secret-please-do-not-reuse-32+bytes")
 os.environ.setdefault("WEBHOOK_SECRET", "test-webhook-secret")
-os.environ.setdefault("ADMIN_EMAIL", "admin@example.com")
+os.environ.setdefault("ADMIN_EMAIL", "zawulyana@gmail.com")
 os.environ.setdefault("EMAIL_FROM", "noreply@example.com")
 os.environ.setdefault("RESEND_API_KEY", "")  # mailer is a no-op when key is empty
 

@@ -114,11 +114,21 @@ def make_jwt(
     secret: str = JWT_SECRET,
     email: str | None = "user@example.com",
     expires_in_seconds: int = 3600,
+    exp_offset_seconds: int | None = None,
 ) -> str:
+    """Build a Supabase-style JWT for tests.
+
+    ``exp_offset_seconds`` is an absolute offset from now used for testing
+    expiry — pass a negative value to produce an already-expired token.
+    """
+    if exp_offset_seconds is None:
+        exp = int(time.time()) + expires_in_seconds
+    else:
+        exp = int(time.time()) + exp_offset_seconds
     payload: dict[str, Any] = {
         "sub": str(sub),
         "aud": audience,
-        "exp": int(time.time()) + expires_in_seconds,
+        "exp": exp,
     }
     if email is not None:
         payload["email"] = email

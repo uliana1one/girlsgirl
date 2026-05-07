@@ -22,32 +22,35 @@ def settings() -> Settings:
 
 
 @lru_cache
-def gateway_cached(s: Settings) -> SupabaseGatewayProtocol:
+def _gateway_singleton() -> SupabaseGatewayProtocol:
+    s = get_settings()
     return SupabaseGateway(url=str(s.supabase_url), service_role_key=s.supabase_service_role_key)
 
 
-def gateway(s: Settings = Depends(settings)) -> SupabaseGatewayProtocol:
-    return gateway_cached(s)
+def gateway() -> SupabaseGatewayProtocol:
+    return _gateway_singleton()
 
 
 @lru_cache
-def signer_cached(s: Settings) -> SignerProtocol:
+def _signer_singleton() -> SignerProtocol:
+    s = get_settings()
     return SupabaseSigner(url=str(s.supabase_url), service_role_key=s.supabase_service_role_key)
 
 
-def signer(s: Settings = Depends(settings)) -> SignerProtocol:
-    return signer_cached(s)
+def signer() -> SignerProtocol:
+    return _signer_singleton()
 
 
 @lru_cache
-def mailer_cached(s: Settings) -> MailerProtocol:
+def _mailer_singleton() -> MailerProtocol:
+    s = get_settings()
     if not s.resend_api_key or not s.email_from:
         return ResendMailer(api_key="", email_from=str(s.admin_email))
     return ResendMailer(api_key=s.resend_api_key, email_from=str(s.email_from))
 
 
-def mailer(s: Settings = Depends(settings)) -> MailerProtocol:
-    return mailer_cached(s)
+def mailer() -> MailerProtocol:
+    return _mailer_singleton()
 
 
 def verification_service(
@@ -75,7 +78,12 @@ def current_admin(
     s: Settings = Depends(settings),
     g: SupabaseGatewayProtocol = Depends(gateway),
 ) -> AuthenticatedUser:
-    return _current_admin(request=request, jwt_secret=s.supabase_jwt_secret, gateway=g)
+    return _current_admin(
+        request=request,
+        jwt_secret=s.supabase_jwt_secret,
+        supabase_url=str(s.supabase_url),
+        gateway=g,
+    )
 
 
 def require_webhook_secret(

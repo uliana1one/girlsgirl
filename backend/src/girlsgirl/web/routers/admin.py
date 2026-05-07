@@ -11,11 +11,15 @@ from girlsgirl.auth.jwt import AuthenticatedUser
 from girlsgirl.services.analytics import AnalyticsService
 from girlsgirl.services.matching import MatchService
 from girlsgirl.services.verification import VerificationService
+from girlsgirl.settings import Settings
 from girlsgirl.web.deps import (
     analytics_service,
     current_admin,
     match_service,
     verification_service,
+)
+from girlsgirl.web.deps import (
+    settings as settings_dep,
 )
 
 router = APIRouter()
@@ -33,14 +37,17 @@ def queue(
     svc: VerificationService = Depends(verification_service),
     match: MatchService = Depends(match_service),
     analytics: AnalyticsService = Depends(analytics_service),
+    cfg: Settings = Depends(settings_dep),
 ) -> str:
     tmpl = _env.get_template("queue.html")
+    frontend_base = str(cfg.frontend_url).rstrip("/") if cfg.frontend_url else ""
     return tmpl.render(
         pending=svc.list_pending(),
         requests=match.list_open_requests(),
         providers=match.list_verified_providers(),
         analytics=analytics.snapshot(),
         admin=admin,
+        frontend_base=frontend_base,
     )
 
 

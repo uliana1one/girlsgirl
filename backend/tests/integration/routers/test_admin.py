@@ -67,6 +67,33 @@ def test_reject_verification_with_reason(client_factory, fakes) -> None:  # type
     assert gw.audit_events[-1]["payload"] == {"reason": "blurry video"}
 
 
+def test_approval_pipeline_queue_then_approve_clears_pending_section(
+    client_factory, fakes
+) -> None:  # type: ignore[no-untyped-def]
+    """End-to-end through the admin HTML: pending user appears, then is gone after approve."""
+    gw = fakes["gateway"]
+    gw.profiles[PROFILE_ID] = Profile(
+        id=PROFILE_ID,
+        full_name="Tina Pending",
+        verification_video_path=f"{PROFILE_ID}/v.webm",
+        verification_words="red green blue",
+    )
+    client = client_factory()
+    before = client.get("/admin/queue")
+    assert before.status_code == 200
+    assert "Tina Pending" in before.text
+    assert "red green blue" in before.text
+
+    r = client.post(f"/admin/verify/{PROFILE_ID}/approve", follow_redirects=False)
+    assert r.status_code == 303
+    assert gw.profiles[PROFILE_ID].verification_status == VerificationStatus.VERIFIED
+    assert gw.audit_events[-1]["action"] == "approve_verification"
+
+    after = client.get("/admin/queue")
+    assert after.status_code == 200
+    assert "No pending verifications." in after.text
+
+
 def test_create_match_endpoint(client_factory, fakes) -> None:  # type: ignore[no-untyped-def]
     gw = fakes["gateway"]
     open_req = Request(id=uuid4(), user_id=USER_ID, title="t", description="d")
@@ -84,17 +111,11 @@ def test_create_match_endpoint(client_factory, fakes) -> None:  # type: ignore[n
     assert gw.audit_events[-1]["action"] == "create_match"
 
 
-def test_create_match_unknown_request_raises_500_in_dev(client_factory) -> None:  # type: ignore[no-untyped-def]
-    # The router calls ensure_request_exists which raises NotFound; we surface
-    # a server error rather than a redirect. Smoke test the failure path.
-    import pytest
-
-    from girlsgirl.domain.errors import NotFound
-
+def test_create_match_unknown_request_returns_404(client_factory) -> None:  # type: ignore[no-untyped-def]
     client = client_factory()
-    with pytest.raises(NotFound):
-        client.post(
-            "/admin/match",
-            data={"request_id": str(uuid4()), "provider_id": str(PROVIDER_ID)},
-            follow_redirects=False,
-        )
+    resp = client.post(
+        "/admin/match",
+        data={"request_id": str(uuid4()), "provider_id": str(PROVIDER_ID)},
+        follow_redirects=False,
+    )
+    assert resp.status_code == 404
