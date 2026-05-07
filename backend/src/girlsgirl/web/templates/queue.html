@@ -42,6 +42,45 @@
         </div>
       {% endif %}
     </section>
+
+    <section class="space-y-4">
+      <h2 class="text-xl font-semibold">Open Requests</h2>
+      {% if requests|length == 0 %}
+        <div class="text-slate-600">No open requests.</div>
+      {% else %}
+        <div class="space-y-4">
+          {% for r in requests %}
+            <div class="bg-white border rounded-xl p-4 space-y-3">
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <div class="font-medium">{{ r.title }}</div>
+                  <div class="text-sm text-slate-700 whitespace-pre-wrap">{{ r.description }}</div>
+                  {% if r.budget %}
+                    <div class="text-sm text-slate-600 mt-1">Budget: {{ r.budget }}</div>
+                  {% endif %}
+                </div>
+                <div class="text-xs text-slate-500 text-right">
+                  <div>{{ r.id }}</div>
+                  <div>User: {{ r.user_id }}</div>
+                </div>
+              </div>
+
+              <form method="post" action="/admin/match" class="flex flex-col sm:flex-row gap-2">
+                <input type="hidden" name="request_id" value="{{ r.id }}" />
+                <select name="provider_id" class="flex-1 border rounded-lg px-3 py-2" required>
+                  <option value="" disabled selected>Select provider…</option>
+                  {% for p in providers %}
+                    <option value="{{ p.id }}">{{ p.full_name or p.id }} — {{ p.provider_skills or "skills: —" }}</option>
+                  {% endfor %}
+                </select>
+                <input name="note" class="flex-1 border rounded-lg px-3 py-2" placeholder="Note (optional)" />
+                <button class="px-4 py-2 rounded-lg bg-slate-900 text-white">Match</button>
+              </form>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </section>
   </div>
 {% endblock %}
 

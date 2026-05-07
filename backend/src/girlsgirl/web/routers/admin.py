@@ -8,8 +8,9 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from girlsgirl.auth.jwt import AuthenticatedUser
+from girlsgirl.services.matching import MatchService
 from girlsgirl.services.verification import VerificationService
-from girlsgirl.web.deps import current_admin, verification_service
+from girlsgirl.web.deps import current_admin, match_service, verification_service
 
 router = APIRouter()
 
@@ -24,9 +25,15 @@ _env = Environment(
 def queue(
     admin: AuthenticatedUser = Depends(current_admin),
     svc: VerificationService = Depends(verification_service),
+    match: MatchService = Depends(match_service),
 ) -> str:
     tmpl = _env.get_template("queue.html")
-    return tmpl.render(pending=svc.list_pending(), admin=admin)
+    return tmpl.render(
+        pending=svc.list_pending(),
+        requests=match.list_open_requests(),
+        providers=match.list_verified_providers(),
+        admin=admin,
+    )
 
 
 @router.post("/verify/{profile_id}/approve")
@@ -47,6 +54,19 @@ def reject(
     svc: VerificationService = Depends(verification_service),
 ) -> RedirectResponse:
     svc.reject(profile_id=profile_id, actor=admin.sub, reason=reason)
+    return RedirectResponse(url="/admin/queue", status_code=303)
+
+
+@router.post("/match")
+def create_match(
+    request_id: UUID = Form(),
+    provider_id: UUID = Form(),
+    note: str | None = Form(default=None),
+    admin: AuthenticatedUser = Depends(current_admin),
+    svc: MatchService = Depends(match_service),
+) -> RedirectResponse:
+    svc.ensure_request_exists(request_id=request_id)
+    svc.create_match(request_id=request_id, provider_id=provider_id, note=note, actor=admin.sub)
     return RedirectResponse(url="/admin/queue", status_code=303)
 
 
