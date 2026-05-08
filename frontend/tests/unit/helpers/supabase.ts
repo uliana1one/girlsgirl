@@ -46,6 +46,11 @@ export function buildSupabaseMock(opts: SupabaseMockOpts = {}) {
 
   const signOut = vi.fn().mockResolvedValue({ error: opts.signOutError ?? null })
 
+  const getUser = vi.fn().mockResolvedValue({
+    data: { user: { id: "user-123", email: "jane@example.com" } },
+    error: null,
+  })
+
   const upload = vi.fn().mockResolvedValue({ error: opts.uploadError ?? null })
   const eq = vi.fn().mockResolvedValue({ error: opts.insertError ?? null })
   const update = vi.fn().mockReturnValue({ eq })
@@ -64,10 +69,10 @@ export function buildSupabaseMock(opts: SupabaseMockOpts = {}) {
   }
 
   const client = {
-    auth: { signUp, signInWithPassword, signOut },
+    auth: { signUp, signInWithPassword, signOut, getUser },
     from,
     storage,
   }
 
-  return { client, signUp, signInWithPassword, signOut, upload, update, eq, insert, fromFn: from }
+  return { client, signUp, signInWithPassword, signOut, getUser, upload, update, eq, insert, fromFn: from }
 }

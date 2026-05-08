@@ -34,7 +34,7 @@ test.describe("Outbound webhooks (e2e stand-in for admin emails)", () => {
     await page.getByLabel(/full name/i).fill("Jane Doe")
     await page.getByLabel(/email/i).fill("jane@example.com")
     await page.getByLabel(/^password$/i).fill("supersecret")
-    await page.getByRole("button", { name: /continue to verification/i }).click()
+    await page.getByRole("button", { name: /create account/i }).click()
 
     await expect(page.getByText(/^video verification$/i)).toBeVisible()
 

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { installMediaMocks } from "../helpers/media"
-import { buildSupabaseMock } from "../helpers/supabase"
+import { buildSupabaseMock, type SupabaseMockOpts } from "../helpers/supabase"
 
 const pushMock = vi.fn()
 vi.mock("next/navigation", () => ({
@@ -24,11 +24,15 @@ vi.mock("@/lib/supabase/client", () => ({
 
 import SignUpPage from "@/app/auth/sign-up/page"
 
-async function fillStep1(user: ReturnType<typeof userEvent.setup>) {
+async function fillAccountFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(/full name/i), "Jane Doe")
   await user.type(screen.getByLabelText(/email/i), "jane@example.com")
   await user.type(screen.getByLabelText(/password/i), "supersecret")
-  await user.click(screen.getByRole("button", { name: /continue to verification/i }))
+}
+
+async function submitCreateAccount(user: ReturnType<typeof userEvent.setup>) {
+  await fillAccountFields(user)
+  await user.click(screen.getByRole("button", { name: /create account/i }))
 }
 
 beforeEach(() => {
@@ -59,29 +63,35 @@ describe("SignUpPage step 1", () => {
     await user.type(screen.getByLabelText(/full name/i), "Jane")
     await user.type(screen.getByLabelText(/email/i), "j@x.com")
     await user.type(screen.getByLabelText(/password/i), "abc")
-    // Bypass the browser-level minLength validation that the type input enforces by hitting form submit.
     const form = screen.getByLabelText(/full name/i).closest("form")!
     form.removeAttribute("novalidate")
-    // Submit with 5+ chars first too short to trigger our explicit guard.
     await user.type(screen.getByLabelText(/password/i), "ab")
-    await user.click(screen.getByRole("button", { name: /continue to verification/i }))
+    await user.click(screen.getByRole("button", { name: /create account/i }))
     expect(await screen.findByText(/password must be at least 6 characters/i)).toBeInTheDocument()
   })
 
-  it("advances to step 2 and starts the camera on valid submit", async () => {
+  it("creates the account first, then advances to step 2 and starts the camera", async () => {
     const media = installMediaMocks()
+    const supa = buildSupabaseMock()
+    createClientMock.mockReturnValue(supa.client)
     const user = userEvent.setup()
     render(<SignUpPage />)
-    await fillStep1(user)
+
+    await submitCreateAccount(user)
+
+    await waitFor(() => expect(supa.signUp).toHaveBeenCalledTimes(1))
     expect(await screen.findByText(/video verification/i)).toBeInTheDocument()
     await waitFor(() => expect(media.getUserMedia).toHaveBeenCalledWith({ video: true, audio: true }))
   })
 
   it("shows a friendly error when getUserMedia is denied", async () => {
     installMediaMocks({ getUserMediaThrows: true })
+    const supa = buildSupabaseMock()
+    createClientMock.mockReturnValue(supa.client)
     const user = userEvent.setup()
     render(<SignUpPage />)
-    await fillStep1(user)
+
+    await submitCreateAccount(user)
     expect(
       await screen.findByText(/could not access camera/i),
     ).toBeInTheDocument()
@@ -89,15 +99,23 @@ describe("SignUpPage step 1", () => {
 })
 
 describe("SignUpPage step 2 (recording)", () => {
+  async function openStep2(user: ReturnType<typeof userEvent.setup>) {
+    const supa = buildSupabaseMock()
+    createClientMock.mockReturnValue(supa.client)
+    await submitCreateAccount(user)
+    await waitFor(() => expect(supa.signUp).toHaveBeenCalled())
+    await screen.findByText(/video verification/i)
+    return supa
+  }
+
   it("regenerates verification words on click", async () => {
     installMediaMocks()
     const user = userEvent.setup()
     render(<SignUpPage />)
-    await fillStep1(user)
+    await openStep2(user)
 
     const wordsBlock = screen.getByText(/please say these words clearly/i).parentElement!
     const initial = wordsBlock.querySelector("p.text-xl")!.textContent
-    // Try a few times to overcome the random-equals-random case.
     for (let i = 0; i < 8; i++) {
       await user.click(screen.getByRole("button", { name: /different words/i }))
       const now = wordsBlock.querySelector("p.text-xl")!.textContent
@@ -110,7 +128,7 @@ describe("SignUpPage step 2 (recording)", () => {
     installMediaMocks()
     const user = userEvent.setup()
     render(<SignUpPage />)
-    await fillStep1(user)
+    await openStep2(user)
 
     await user.click(screen.getByRole("button", { name: /start recording/i }))
     expect(await screen.findByText(/^recording$/i)).toBeInTheDocument()
@@ -126,7 +144,8 @@ describe("SignUpPage step 2 (recording)", () => {
     const media = installMediaMocks()
     const user = userEvent.setup()
     render(<SignUpPage />)
-    await fillStep1(user)
+    await openStep2(user)
+
     await user.click(screen.getByRole("button", { name: /start recording/i }))
     await user.click(screen.getByRole("button", { name: /stop recording/i }))
     await screen.findByRole("button", { name: /complete sign up/i })
@@ -136,23 +155,30 @@ describe("SignUpPage step 2 (recording)", () => {
 })
 
 describe("SignUpPage submit", () => {
-  async function recordAndSubmit(user: ReturnType<typeof userEvent.setup>) {
-    await fillStep1(user)
+  async function recordAndSubmit(
+    user: ReturnType<typeof userEvent.setup>,
+    opts: SupabaseMockOpts = {},
+  ) {
+    const supa = buildSupabaseMock(opts)
+    createClientMock.mockReturnValue(supa.client)
+    await submitCreateAccount(user)
+    await waitFor(() => expect(supa.signUp).toHaveBeenCalled())
+    await screen.findByText(/video verification/i)
+
     await user.click(screen.getByRole("button", { name: /start recording/i }))
     await user.click(screen.getByRole("button", { name: /stop recording/i }))
     await user.click(await screen.findByRole("button", { name: /complete sign up/i }))
+    return supa
   }
 
-  it("calls signUp, uploads the video, updates the profile, and redirects", async () => {
+  it("signs up first, then uploads the video, updates the profile, and redirects", async () => {
     installMediaMocks()
-    const supa = buildSupabaseMock()
-    createClientMock.mockReturnValue(supa.client)
     const user = userEvent.setup()
     render(<SignUpPage />)
 
-    await recordAndSubmit(user)
+    const supa = await recordAndSubmit(user, {})
 
-    await waitFor(() => expect(supa.signUp).toHaveBeenCalledTimes(1))
+    expect(supa.signUp).toHaveBeenCalledTimes(1)
     expect(supa.signUp.mock.calls[0][0].email).toBe("jane@example.com")
     expect(supa.signUp.mock.calls[0][0].password).toBe("supersecret")
     expect(supa.signUp.mock.calls[0][0].options.data.full_name).toBe("Jane Doe")
@@ -160,8 +186,8 @@ describe("SignUpPage submit", () => {
       /^http:\/\/localhost(:\d+)?\/auth\/callback$/,
     )
 
+    await waitFor(() => expect(supa.upload).toHaveBeenCalledTimes(1))
     expect(supa.client.storage.from).toHaveBeenCalledWith("verifications")
-    expect(supa.upload).toHaveBeenCalledTimes(1)
     const [path, blob] = supa.upload.mock.calls[0]
     expect(path).toMatch(/^user-123\/verification_\d+\.webm$/)
     expect(blob).toBeInstanceOf(Blob)
@@ -186,7 +212,8 @@ describe("SignUpPage submit", () => {
     createClientMock.mockReturnValue(supa.client)
     const user = userEvent.setup()
     render(<SignUpPage />)
-    await recordAndSubmit(user)
+
+    await submitCreateAccount(user)
     expect(await screen.findByText(/user already registered/i)).toBeInTheDocument()
     expect(pushMock).not.toHaveBeenCalled()
   })
@@ -202,7 +229,8 @@ describe("SignUpPage submit", () => {
     createClientMock.mockReturnValue(supa.client)
     const user = userEvent.setup()
     render(<SignUpPage />)
-    await recordAndSubmit(user)
+
+    await submitCreateAccount(user)
     expect(await screen.findByText(/webhooks\/install\.sql/i)).toBeInTheDocument()
     expect(pushMock).not.toHaveBeenCalled()
   })
@@ -213,7 +241,8 @@ describe("SignUpPage submit", () => {
     createClientMock.mockReturnValue(supa.client)
     const user = userEvent.setup()
     render(<SignUpPage />)
-    await recordAndSubmit(user)
+
+    await submitCreateAccount(user)
     expect(await screen.findByText(/an unexpected error occurred/i)).toBeInTheDocument()
     expect(pushMock).not.toHaveBeenCalled()
   })
@@ -224,24 +253,23 @@ describe("SignUpPage submit", () => {
     createClientMock.mockReturnValue(supa.client)
     const user = userEvent.setup()
     render(<SignUpPage />)
-    await recordAndSubmit(user)
 
-    await waitFor(() =>
-      expect(pushMock).toHaveBeenCalledWith("/auth/sign-up-success?pending=video"),
-    )
+    await submitCreateAccount(user)
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/auth/sign-up-success"))
     expect(supa.upload).not.toHaveBeenCalled()
     expect(supa.update).not.toHaveBeenCalled()
   })
 
   it("surfaces upload errors and does not redirect", async () => {
     installMediaMocks()
-    const supa = buildSupabaseMock({
-      uploadError: { message: "new row violates row-level security policy" },
-    })
-    createClientMock.mockReturnValue(supa.client)
     const user = userEvent.setup()
     render(<SignUpPage />)
-    await recordAndSubmit(user)
+
+    const supa = await recordAndSubmit(user, {
+      uploadError: { message: "new row violates row-level security policy" },
+    })
+    await waitFor(() => expect(supa.upload).toHaveBeenCalled())
     expect(
       await screen.findByText(/couldn't upload your verification video/i),
     ).toBeInTheDocument()
@@ -251,31 +279,29 @@ describe("SignUpPage submit", () => {
 
   it("surfaces profile update errors and does not redirect", async () => {
     installMediaMocks()
-    const supa = buildSupabaseMock({
-      insertError: { message: "permission denied for table profiles" },
-    })
-    createClientMock.mockReturnValue(supa.client)
     const user = userEvent.setup()
     render(<SignUpPage />)
-    await recordAndSubmit(user)
+
+    const supa = await recordAndSubmit(user, {
+      insertError: { message: "permission denied for table profiles" },
+    })
+    await waitFor(() => expect(supa.upload).toHaveBeenCalled())
     expect(
       await screen.findByText(/couldn't link it to your profile/i),
     ).toBeInTheDocument()
     expect(pushMock).not.toHaveBeenCalled()
   })
 
-  it("blocks submission when no video has been recorded", async () => {
+  it("does not upload until after account creation (session path)", async () => {
     installMediaMocks()
     const supa = buildSupabaseMock()
     createClientMock.mockReturnValue(supa.client)
     const user = userEvent.setup()
     render(<SignUpPage />)
-    await fillStep1(user)
-    // Force the submit handler directly: there is no "complete" button without a recording, so
-    // the only way to reach handleSignUp without a recording is via the no-recording guard.
-    // We assert the guard surfaces by trying to "stop" without "start" — which leaves the UI in
-    // the no-recording state, then we manually invoke the handler via the disabled path.
+
+    await submitCreateAccount(user)
+    await waitFor(() => expect(supa.signUp).toHaveBeenCalled())
+    expect(supa.upload).not.toHaveBeenCalled()
     expect(screen.queryByRole("button", { name: /complete sign up/i })).not.toBeInTheDocument()
-    expect(supa.signUp).not.toHaveBeenCalled()
   })
 })

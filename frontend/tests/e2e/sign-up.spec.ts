@@ -17,7 +17,7 @@ test.describe("Sign-up + video verification", () => {
     await page.getByLabel(/full name/i).fill("Jane Doe")
     await page.getByLabel(/email/i).fill("jane@example.com")
     await page.getByLabel(/^password$/i).fill("supersecret")
-    await page.getByRole("button", { name: /continue to verification/i }).click()
+    await page.getByRole("button", { name: /create account/i }).click()
 
     await expect(page.getByText(/^video verification$/i)).toBeVisible()
     await expect(page.getByText(/please say these words clearly/i)).toBeVisible()
@@ -63,7 +63,7 @@ test.describe("Sign-up + video verification", () => {
     const pwd = page.getByLabel(/^password$/i)
     await pwd.fill("ab")
     await pwd.evaluate((el) => el.setAttribute("minlength", "1"))
-    await page.getByRole("button", { name: /continue to verification/i }).click()
+    await page.getByRole("button", { name: /create account/i }).click()
     await expect(page.getByText(/password must be at least 6 characters/i)).toBeVisible()
   })
 
@@ -74,7 +74,7 @@ test.describe("Sign-up + video verification", () => {
     await page.getByLabel(/full name/i).fill("Jane")
     await page.getByLabel(/email/i).fill("jane@example.com")
     await page.getByLabel(/^password$/i).fill("supersecret")
-    await page.getByRole("button", { name: /continue to verification/i }).click()
+    await page.getByRole("button", { name: /create account/i }).click()
 
     await expect(page.getByRole("button", { name: /start recording/i })).toBeVisible()
     await expect(page.getByRole("button", { name: /complete sign up/i })).toHaveCount(0)
@@ -90,17 +90,8 @@ test.describe("Sign-up + video verification", () => {
     await page.getByLabel(/full name/i).fill("Jane")
     await page.getByLabel(/email/i).fill("jane@example.com")
     await page.getByLabel(/^password$/i).fill("supersecret")
-    await page.getByRole("button", { name: /continue to verification/i }).click()
+    await page.getByRole("button", { name: /create account/i }).click()
 
-    await page.getByRole("button", { name: /start recording/i }).click()
-    await page.waitForTimeout(500)
-    await page.getByRole("button", { name: /stop recording/i }).click()
-    await page.getByRole("button", { name: /complete sign up/i }).click()
-
-    // The Supabase SDK wraps network failures into signUpError.message; the exact
-    // string Chromium reports is "Failed to fetch". We assert a visible error alert
-    // on the page, no redirect, and crucially no unhandled exception (the user's
-    // original bug surfaced as a Next.js dev error overlay).
     const alert = page.locator("[data-slot=alert]")
     await expect(alert).toBeVisible()
     await expect(alert).toContainText(/couldn't reach the server|unexpected error/i)
@@ -108,7 +99,7 @@ test.describe("Sign-up + video verification", () => {
     expect(pageErrors).toHaveLength(0)
   })
 
-  test("when signUp returns no session (email confirmation on), redirects to check-email and skips upload", async ({
+  test("when signUp returns no session (email confirmation on), redirects to check-email without recording", async ({
     page,
   }) => {
     const recorded = await installSupabaseRoutes(page, { signupNoSession: true })
@@ -117,15 +108,10 @@ test.describe("Sign-up + video verification", () => {
     await page.getByLabel(/full name/i).fill("Jane")
     await page.getByLabel(/email/i).fill("jane@example.com")
     await page.getByLabel(/^password$/i).fill("supersecret")
-    await page.getByRole("button", { name: /continue to verification/i }).click()
-
-    await page.getByRole("button", { name: /start recording/i }).click()
-    await page.waitForTimeout(500)
-    await page.getByRole("button", { name: /stop recording/i }).click()
-    await page.getByRole("button", { name: /complete sign up/i }).click()
+    await page.getByRole("button", { name: /create account/i }).click()
 
     await page.waitForURL("**/auth/sign-up-success**")
-    expect(page.url()).toContain("pending=video")
+    expect(page.url()).not.toContain("pending=video")
     await expect(page.getByText(/check your email/i)).toBeVisible()
     expect(recorded.uploads).toHaveLength(0)
     expect(recorded.updates.find((u) => u.table === "profiles")).toBeUndefined()
@@ -138,14 +124,16 @@ test.describe("Sign-up + video verification", () => {
     await page.getByLabel(/full name/i).fill("Jane")
     await page.getByLabel(/email/i).fill("jane@example.com")
     await page.getByLabel(/^password$/i).fill("supersecret")
-    await page.getByRole("button", { name: /continue to verification/i }).click()
+    await page.getByRole("button", { name: /create account/i }).click()
+
+    await expect(page.getByText(/^video verification$/i)).toBeVisible()
 
     await page.getByRole("button", { name: /start recording/i }).click()
     await page.waitForTimeout(500)
     await page.getByRole("button", { name: /stop recording/i }).click()
     await page.getByRole("button", { name: /complete sign up/i }).click()
 
-    await expect(page.locator("[data-slot=alert]")).toContainText(
+    await expect(page.locator("[role=alert]").first()).toContainText(
       /couldn't upload your verification video/i,
     )
     expect(page.url()).toContain("/auth/sign-up")
@@ -158,12 +146,7 @@ test.describe("Sign-up + video verification", () => {
     await page.getByLabel(/full name/i).fill("Jane")
     await page.getByLabel(/email/i).fill("jane@example.com")
     await page.getByLabel(/^password$/i).fill("supersecret")
-    await page.getByRole("button", { name: /continue to verification/i }).click()
-
-    await page.getByRole("button", { name: /start recording/i }).click()
-    await page.waitForTimeout(500)
-    await page.getByRole("button", { name: /stop recording/i }).click()
-    await page.getByRole("button", { name: /complete sign up/i }).click()
+    await page.getByRole("button", { name: /create account/i }).click()
 
     await expect(page.getByText(/user already registered/i)).toBeVisible()
     expect(page.url()).toContain("/auth/sign-up")

@@ -10,7 +10,8 @@ import { Mail, ArrowRight } from "lucide-react"
 
 function SignUpSuccessInner() {
   const searchParams = useSearchParams()
-  const pendingVideo = searchParams.get("pending") === "video"
+  /** @deprecated older sign-up flow; still linked from cached emails / bookmarks */
+  const legacyPendingVideo = searchParams.get("pending") === "video"
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -31,23 +32,18 @@ function SignUpSuccessInner() {
               activate your account.
             </p>
 
-            {pendingVideo ? (
+            {legacyPendingVideo ? (
               <div className="bg-accent/50 rounded-xl p-4 text-left">
                 <p className="text-sm text-muted-foreground">
-                  <strong className="text-foreground">Verification video:</strong> Email
-                  confirmation must finish before we can upload your clip. After you confirm,{" "}
-                  <strong className="text-foreground">log in</strong>, then open{" "}
-                  <Link href="/auth/sign-up" className="text-primary underline font-medium">
-                    sign up
+                  <strong className="text-foreground">Next step:</strong> after you confirm your email,{" "}
+                  <strong className="text-foreground">log in</strong>, then go to{" "}
+                  <Link href="/auth/verify-video" className="text-primary underline font-medium">
+                    Record verification video
                   </Link>{" "}
-                  again to record your video — or contact us if you need help.
+                  to finish signup.
                 </p>
               </div>
-            ) : (
-              <p className="text-muted-foreground">
-                Once confirmed, we&apos;ll review your verification video and get you set up.
-              </p>
-            )}
+            ) : null}
 
             <div className="bg-accent/50 rounded-xl p-4">
               <p className="text-sm text-muted-foreground">
@@ -55,9 +51,11 @@ function SignUpSuccessInner() {
                 <br />
                 1. Confirm your email
                 <br />
-                2. We review your verification video
+                2. Log in
                 <br />
-                3. You get full access to Girl&apos;s Girl
+                3. Record your verification video (from the dashboard or the link after login)
+                <br />
+                4. We review your video and finish setting up your account
               </p>
             </div>
 

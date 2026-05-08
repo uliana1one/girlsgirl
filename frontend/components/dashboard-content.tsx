@@ -26,6 +26,8 @@ interface Profile {
   id: string
   full_name: string | null
   verification_status: string
+  /** Present when the user has uploaded a verification clip */
+  verification_video_path?: string | null
   is_provider: boolean
   is_admin?: boolean | null
   provider_skills: string | null
@@ -220,8 +222,21 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
         )}
       </div>
 
-      {/* Verification Warning */}
-      {profile?.verification_status === "pending" && (
+      {/* Need verification video (e.g. signed up with email confirmation before recording) */}
+      {profile?.verification_status === "pending" && !profile?.verification_video_path && (
+        <Alert className="border-amber-500/40 bg-amber-500/5">
+          <AlertCircle className="h-4 w-4 text-amber-600" />
+          <AlertDescription className="text-foreground">
+            <span className="font-medium">Record your verification video</span> to finish joining the community.{" "}
+            <Link href="/auth/verify-video" className="text-primary font-medium underline">
+              Open video verification
+            </Link>
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Verification in queue */}
+      {profile?.verification_status === "pending" && profile?.verification_video_path && (
         <Alert className="border-primary/30 bg-primary/5">
           <Clock className="h-4 w-4 text-primary" />
           <AlertDescription className="text-foreground">
