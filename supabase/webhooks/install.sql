@@ -22,6 +22,12 @@
 --
 -- Re-running this file is safe; triggers and functions are dropped first.
 --
+-- Webhook HTTP calls must NOT abort the surrounding transaction. If ``net.http_post``
+-- errors (bad URL, unreachable backend, TLS), signup would otherwise fail with Auth’s
+-- generic “Database error saving new user” because ``profiles`` is inserted inside the
+-- same transaction chain as ``auth.users``. Each function catches exceptions and emits
+-- ``raise warning`` only.
+--
 -- Payload shape matches Supabase Database Webhooks / dashboard defaults:
 --   INSERT: { type, table, schema, record, old_record: null }
 --   UPDATE: { type, table, schema, record, old_record }
@@ -58,16 +64,20 @@ begin
     'record', to_jsonb(row_to_json(NEW)),
     'old_record', null
   );
-  perform net.http_post(
-    '__BACKEND_URL__/webhooks/request',
-    payload,
-    '{}'::jsonb,
-    jsonb_build_object(
-      'Content-Type', 'application/json',
-      'x-webhook-secret', '__WEBHOOK_SECRET__'
-    ),
-    5000
-  );
+  begin
+    perform net.http_post(
+      '__BACKEND_URL__/webhooks/request',
+      payload,
+      '{}'::jsonb,
+      jsonb_build_object(
+        'Content-Type', 'application/json',
+        'x-webhook-secret', '__WEBHOOK_SECRET__'
+      ),
+      5000
+    );
+  exception when others then
+    raise warning 'gg_webhook_request_notify: %', sqlerrm;
+  end;
   return NEW;
 end;
 $$;
@@ -96,16 +106,20 @@ begin
     'record', to_jsonb(row_to_json(NEW)),
     'old_record', null
   );
-  perform net.http_post(
-    '__BACKEND_URL__/webhooks/profile-insert',
-    payload,
-    '{}'::jsonb,
-    jsonb_build_object(
-      'Content-Type', 'application/json',
-      'x-webhook-secret', '__WEBHOOK_SECRET__'
-    ),
-    5000
-  );
+  begin
+    perform net.http_post(
+      '__BACKEND_URL__/webhooks/profile-insert',
+      payload,
+      '{}'::jsonb,
+      jsonb_build_object(
+        'Content-Type', 'application/json',
+        'x-webhook-secret', '__WEBHOOK_SECRET__'
+      ),
+      5000
+    );
+  exception when others then
+    raise warning 'gg_webhook_profile_insert_notify: %', sqlerrm;
+  end;
   return NEW;
 end;
 $$;
@@ -134,16 +148,20 @@ begin
     'record', to_jsonb(row_to_json(NEW)),
     'old_record', to_jsonb(row_to_json(OLD))
   );
-  perform net.http_post(
-    '__BACKEND_URL__/webhooks/profile',
-    payload,
-    '{}'::jsonb,
-    jsonb_build_object(
-      'Content-Type', 'application/json',
-      'x-webhook-secret', '__WEBHOOK_SECRET__'
-    ),
-    5000
-  );
+  begin
+    perform net.http_post(
+      '__BACKEND_URL__/webhooks/profile',
+      payload,
+      '{}'::jsonb,
+      jsonb_build_object(
+        'Content-Type', 'application/json',
+        'x-webhook-secret', '__WEBHOOK_SECRET__'
+      ),
+      5000
+    );
+  exception when others then
+    raise warning 'gg_webhook_profile_update_notify: %', sqlerrm;
+  end;
   return NEW;
 end;
 $$;

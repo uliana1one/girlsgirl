@@ -163,6 +163,10 @@ create policy feedback_select_self on public.feedback
   for select
   using (user_id = auth.uid());
 
+-- 0009_feedback_insert_grants.sql — anon browser clients must have INSERT grant (RLS still applies).
+grant usage on schema public to anon, authenticated;
+grant insert on table public.feedback to anon, authenticated;
+
 -- admin audit: admin only.
 drop policy if exists admin_audit_insert_admin on public.admin_audit;
 create policy admin_audit_insert_admin on public.admin_audit
@@ -190,7 +194,9 @@ begin
       raise exception 'cannot change verification_status';
     end if;
     if new.verification_words is distinct from old.verification_words then
-      raise exception 'cannot change verification_words';
+      if coalesce(trim(old.verification_words), '') <> '' then
+        raise exception 'cannot change verification_words';
+      end if;
     end if;
   end if;
   return new;
@@ -380,7 +386,9 @@ begin
       raise exception 'cannot change verification_status';
     end if;
     if new.verification_words is distinct from old.verification_words then
-      raise exception 'cannot change verification_words';
+      if coalesce(trim(old.verification_words), '') <> '' then
+        raise exception 'cannot change verification_words';
+      end if;
     end if;
   end if;
   return new;

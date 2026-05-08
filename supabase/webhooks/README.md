@@ -15,6 +15,12 @@ CLI databases and triggers `ERROR 3F000`). The JSON body matches the
 [Database Webhooks payload](https://supabase.com/docs/guides/database/webhooks#payload)
 shape (`type`, `table`, `schema`, `record`, `old_record`).
 
+### Sign-up fails with “Database error saving new user”
+
+That message comes from **Supabase Auth** when the transaction creating `auth.users` rolls back. In this project the usual cause is the **`gg_profile_insert_webhook`** trigger on `public.profiles`: it runs right after `handle_new_user` inserts a profile and calls **`net.http_post`** to your backend. If that call errors (wrong URL, unreachable API, TLS, or placeholders still set to `__BACKEND_URL__`), the **whole signup fails**.
+
+**Fix:** Open Supabase **SQL Editor**, replace `__BACKEND_URL__` and `__WEBHOOK_SECRET__` in [`install.sql`](./install.sql), and **Run** it again. Current `install.sql` wraps each `net.http_post` in `exception when others` so a broken webhook **logs a warning** but **does not block** user creation. Also confirm **Logs → Postgres** for `gg_webhook_profile_insert_notify`.
+
 ## Manual (dashboard) setup
 
 Configure them at **Database → Webhooks**. For every webhook below:
@@ -36,7 +42,7 @@ The floating widget inserts into `public.feedback`, then the **Next.js** route
 - **`WEBHOOK_SECRET`** — must match the backend’s `WEBHOOK_SECRET`.
 - **`SUPABASE_SERVICE_ROLE_KEY`** — required so anonymous submissions can be loaded and forwarded (RLS does not allow anon users to `SELECT` their row).
 
-Apply migration **`0007_feedback_select_self`** so logged-in users can `SELECT` their own feedback row after insert.
+Apply migration **`0007_feedback_select_self`** so logged-in users can `SELECT` their own feedback row after insert. Apply **`0009_feedback_insert_grants`** so anonymous browsers (role `anon`) have **`INSERT`** on `public.feedback`; without it, inserts fail with permission denied even though RLS allows insert.
 
 Do **not** duplicate this with a Database Webhook on `feedback` INSERT unless you want two emails per submission.
 
