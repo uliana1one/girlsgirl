@@ -125,6 +125,15 @@ Create `frontend/.env.local` with:
 
 Frontend runs on `http://localhost:3000`.
 
+### Deploying the frontend (Vercel)
+
+Use a **separate Vercel project** from the FastAPI API. In **Project → Settings → General**:
+
+- **Root Directory**: **`frontend`** — if this is left empty, Vercel applies the **repository root** `vercel.json`, which routes **all traffic to Python/FastAPI**. Then `/` returns `{"detail":"Not Found"}` because that API has no HTML homepage.
+- **Framework Preset**: Next.js (usually auto-detected).
+
+After changing Root Directory, trigger a new deployment from the latest `main`.
+
 ### Deploying the backend (Vercel)
 
 The FastAPI source lives under **`backend/`**. Use one of these setups in the Vercel project:
