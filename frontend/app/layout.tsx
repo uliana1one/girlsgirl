@@ -4,6 +4,22 @@ import { Inter, Poppins } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 
+/** Absolute URLs for metadata (icons, OG). Set NEXT_PUBLIC_SITE_URL on Vercel for production. */
+function metadataBaseUrl(): URL {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim()
+  if (explicit) {
+    try {
+      return new URL(explicit)
+    } catch {
+      /* fall through */
+    }
+  }
+  if (process.env.VERCEL_URL) {
+    return new URL(`https://${process.env.VERCEL_URL}`)
+  }
+  return new URL('http://localhost:3000')
+}
+
 /** Body/UI: neo-grotesque in the Helvetica Neue / Arial lineage (Inter). */
 const inter = Inter({
   subsets: ['latin'],
@@ -19,13 +35,10 @@ const poppins = Poppins({
 })
 
 export const metadata: Metadata = {
+  metadataBase: metadataBaseUrl(),
   title: "Girl's Girl - Women Supporting Women",
   description: 'A platform exclusively for women to request and provide services to each other',
   generator: 'v0.app',
-  icons: {
-    icon: [{ url: '/icon.jpg', type: 'image/jpeg' }],
-    apple: [{ url: '/icon.jpg', type: 'image/jpeg' }],
-  },
 }
 
 export default function RootLayout({
