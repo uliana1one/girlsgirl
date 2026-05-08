@@ -181,6 +181,15 @@ export default function SignUpPage() {
       })
 
       if (signUpError) {
+        if (/database error saving new user/i.test(signUpError.message)) {
+          setError(
+            "We couldn’t create your account because a database step failed after signup. " +
+              "Common fix: in Supabase SQL Editor, re-run the latest webhooks/install.sql " +
+              "(replace BACKEND_URL and WEBHOOK_SECRET) so profile webhooks don’t block signup; " +
+              "then check Postgres logs for gg_webhook_profile_insert_notify.",
+          )
+          return
+        }
         const msg =
           /failed to fetch|networkerror|load failed/i.test(signUpError.message)
             ? "We couldn't reach the server. Check your connection and try again."

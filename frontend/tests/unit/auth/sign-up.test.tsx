@@ -188,6 +188,22 @@ describe("SignUpPage submit", () => {
     expect(pushMock).not.toHaveBeenCalled()
   })
 
+  it("explains Database error saving new user (signup webhook rollback)", async () => {
+    installMediaMocks()
+    const supa = buildSupabaseMock({
+      signUpResult: {
+        data: { user: null },
+        error: { message: "Database error saving new user" },
+      },
+    })
+    createClientMock.mockReturnValue(supa.client)
+    const user = userEvent.setup()
+    render(<SignUpPage />)
+    await recordAndSubmit(user)
+    expect(await screen.findByText(/webhooks\/install\.sql/i)).toBeInTheDocument()
+    expect(pushMock).not.toHaveBeenCalled()
+  })
+
   it("shows a generic error when signUp throws (e.g. network Failed to fetch)", async () => {
     installMediaMocks()
     const supa = buildSupabaseMock({ signUpThrows: true })

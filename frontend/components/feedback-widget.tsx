@@ -15,10 +15,13 @@ export function FeedbackWidget() {
   const [submitted, setSubmitted] = useState(false)
   /** Set when feedback row saved but admin notify missed env or failed (still success for user). */
   const [postSubmitNotice, setPostSubmitNotice] = useState<string | null>(null)
+  /** Set when Supabase insert fails (permission, rate limit, etc.). */
+  const [submitError, setSubmitError] = useState<string | null>(null)
 
   const openWidget = () => {
     setIsOpen(true)
     setPostSubmitNotice(null)
+    setSubmitError(null)
     void track(FEEDBACK_OPEN)
   }
 
@@ -61,6 +64,7 @@ export function FeedbackWidget() {
 
     setIsSubmitting(true)
     setPostSubmitNotice(null)
+    setSubmitError(null)
     try {
       const supabase = createClient()
       const { data: { user } } = await supabase.auth.getUser()
@@ -82,6 +86,10 @@ export function FeedbackWidget() {
 
         if (error) {
           console.error("Failed to submit feedback:", error)
+          setSubmitError(
+            error.message ||
+              "Could not save your feedback (database error). Please try again or email us.",
+          )
           return
         }
 
@@ -96,6 +104,10 @@ export function FeedbackWidget() {
         const { error } = await supabase.from("feedback").insert(payload)
         if (error) {
           console.error("Failed to submit feedback:", error)
+          setSubmitError(
+            error.message ||
+              "Could not save your feedback (database error). Please try again or email us.",
+          )
           return
         }
 
@@ -119,6 +131,7 @@ export function FeedbackWidget() {
         setIsOpen(false)
         setSubmitted(false)
         setPostSubmitNotice(null)
+        setSubmitError(null)
       }, 4000)
     } catch (error) {
       console.error("Failed to submit feedback:", error)
@@ -162,6 +175,11 @@ export function FeedbackWidget() {
             </div>
           ) : (
             <>
+              {submitError ? (
+                <p className="text-xs text-destructive mb-2" role="alert">
+                  {submitError}
+                </p>
+              ) : null}
               <Textarea
                 placeholder="Can&apos;t find a function? Have an issue? Let us know! We'll try to respond within 24 hours."
                 value={message}

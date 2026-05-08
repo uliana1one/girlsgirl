@@ -3,6 +3,16 @@ import { NextResponse } from 'next/server'
 
 import { createClient } from '@/lib/supabase/server'
 
+/** Next.js may cache undici GETs; feedback-notify retries must see fresh rows from Supabase REST. */
+function createServiceRoleSupabase(url: string, serviceKey: string) {
+  return createServiceRoleClient(url, serviceKey, {
+    global: {
+      fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+        fetch(input, { ...init, cache: 'no-store' }),
+    },
+  })
+}
+
 function backendHostname(backendBase: string | undefined): string {
   if (!backendBase) return '(unset)'
   try {
@@ -42,6 +52,10 @@ function parseUpstreamDetail(text: string): string | undefined {
     return undefined
   }
   return undefined
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 /**
@@ -174,7 +188,9 @@ export async function POST(request: Request) {
   }
 
   const b = body as Record<string, unknown>
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  /** Playwright sets this so `.env.local` (real project URL) does not override the stub origin for `pnpm dev`. */
+  const url =
+    process.env.E2E_SUPABASE_ORIGIN?.trim() || process.env.NEXT_PUBLIC_SUPABASE_URL
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 
   /** Anonymous insert path: find the row we just inserted (RLS blocks RETURNING for anon). */
@@ -191,21 +207,48 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, skipped: true })
     }
 
-    const admin = createServiceRoleClient(url, serviceKey)
-    const recent = new Date(Date.now() - 120_000).toISOString()
-    const { data: rows } = await admin
-      .from('feedback')
-      .select('*')
-      .is('user_id', null)
-      .eq('message', message)
-      .eq('page_url', pageUrl)
-      .gte('created_at', recent)
-      .order('created_at', { ascending: false })
-      .limit(1)
+    const admin = createServiceRoleSupabase(url, serviceKey)
+    const windowMs = 300_000
+    const recent = new Date(Date.now() - windowMs).toISOString()
+    const maxAttempts = 8
+    const delayMs = 200
 
-    const row = rows?.[0]
+    let row: Record<string, unknown> | undefined
+
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      const { data: rows, error: qErr } = await admin
+        .from('feedback')
+        .select('*')
+        .is('user_id', null)
+        .eq('message', message)
+        .eq('page_url', pageUrl)
+        .gte('created_at', recent)
+        .order('created_at', { ascending: false })
+        .limit(1)
+
+      if (qErr) {
+        console.error('feedback-notify: anon lookup failed', qErr)
+        return NextResponse.json({ error: 'Lookup failed' }, { status: 500 })
+      }
+
+      const found = rows?.[0]
+      if (found) {
+        row = found as Record<string, unknown>
+        break
+      }
+
+      if (attempt < maxAttempts - 1) {
+        console.info(
+          'feedback-notify: anon row not visible yet, retry %s/%s',
+          attempt + 1,
+          maxAttempts,
+        )
+        await sleep(delayMs)
+      }
+    }
+
     if (!row) {
-      console.warn('feedback-notify: anon row not found (recent matching feedback)')
+      console.warn('feedback-notify: anon row not found after retries')
       return NextResponse.json({ error: 'Not found' }, { status: 404 })
     }
 
@@ -240,7 +283,7 @@ export async function POST(request: Request) {
   }
 
   if (!record && url && serviceKey) {
-    const admin = createServiceRoleClient(url, serviceKey)
+    const admin = createServiceRoleSupabase(url, serviceKey)
     const { data: rowAdmin } = await admin.from('feedback').select('*').eq('id', id).maybeSingle()
     if (rowAdmin && user && rowAdmin.user_id === user.id) {
       record = rowAdmin as Record<string, unknown>
