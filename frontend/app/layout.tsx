@@ -36,7 +36,7 @@ const poppins = Poppins({
 
 export const metadata: Metadata = {
   metadataBase: metadataBaseUrl(),
-  title: "Girl's Girl - Women Supporting Women",
+  title: "Girl's Girl - Any task done by women, for women",
   description: 'A platform exclusively for women to request and provide services to each other',
   generator: 'v0.app',
 }
