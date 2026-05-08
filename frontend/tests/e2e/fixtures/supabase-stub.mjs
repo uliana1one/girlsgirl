@@ -1,10 +1,14 @@
 /**
- * Minimal HTTP stub for NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 used in Playwright.
+ * Minimal HTTP stub for Playwright (default port 55421 — avoids Supabase CLI / local stack on 54321).
  * Handles middleware + SSR Supabase calls; browser requests can still be overridden via page.route().
  */
 import http from "node:http"
+import crypto from "node:crypto"
 
-const PORT = 54321
+const PORT = Number(process.env.E2E_SUPABASE_STUB_PORT ?? 55421)
+
+/** @type {Record<string, unknown>[]} */
+let feedbackRows = []
 
 const JSON_HDR = { "Content-Type": "application/json" }
 
@@ -34,7 +38,12 @@ const server = http.createServer((req, res) => {
 
     if (p === "/health") {
       res.writeHead(200, jsonHeaders())
-      res.end(JSON.stringify({ ok: true }))
+      res.end(
+        JSON.stringify({
+          ok: true,
+          stub: "girlsgirl-e2e-supabase-rest",
+        }),
+      )
       return
     }
 
@@ -161,6 +170,57 @@ const server = http.createServer((req, res) => {
     }
 
     if (p.includes("/rest/v1/")) {
+      const restMatch = p.match(/\/rest\/v1\/([^/?]+)/)
+      const table = restMatch ? restMatch[1] : ""
+
+      if (table === "feedback") {
+        if (req.method === "POST") {
+          try {
+            const parsed = JSON.parse(rawBody || "{}")
+            const arr = Array.isArray(parsed) ? parsed : [parsed]
+            const out = arr.map((row) => {
+              const id = row.id || crypto.randomUUID()
+              const full = {
+                id,
+                created_at: new Date().toISOString(),
+                ...row,
+              }
+              feedbackRows.push(full)
+              return full
+            })
+            res.writeHead(201, jsonHeaders())
+            res.end(JSON.stringify(out))
+          } catch {
+            res.writeHead(400, jsonHeaders())
+            res.end(JSON.stringify({ message: "invalid json" }))
+          }
+          return
+        }
+
+        if (req.method === "GET") {
+          let rows = [...feedbackRows]
+          const sp = url.searchParams
+          for (const [key, val] of sp.entries()) {
+            if (["select", "order", "limit", "offset"].includes(key)) continue
+            if (val === "is.null") {
+              rows = rows.filter((r) => r[key] == null)
+            } else if (val.startsWith("eq.")) {
+              const want = decodeURIComponent(val.slice(3))
+              rows = rows.filter((r) => String(r[key] ?? "") === want)
+            } else if (val.startsWith("gte.")) {
+              const t = decodeURIComponent(val.slice(4))
+              rows = rows.filter((r) => new Date(r[key]) >= new Date(t))
+            }
+          }
+          rows.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+          const lim = parseInt(sp.get("limit") || "1000", 10)
+          rows = rows.slice(0, lim)
+          res.writeHead(200, jsonHeaders())
+          res.end(JSON.stringify(rows))
+          return
+        }
+      }
+
       res.writeHead(200, jsonHeaders())
       res.end("[]")
       return

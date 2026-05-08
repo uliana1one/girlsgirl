@@ -18,7 +18,7 @@ test.describe("Sign-in and sign-out (mocked Supabase)", () => {
   })
 
   test("sign-out: from dashboard returns to the landing page", async ({ page }) => {
-    await installSupabaseRoutes(page)
+    const recorded = await installSupabaseRoutes(page)
     await page.goto("/auth/login")
     await page.getByLabel(/email/i).fill("jane@example.com")
     await page.getByLabel(/^password$/i).fill("supersecret")
@@ -28,6 +28,7 @@ test.describe("Sign-in and sign-out (mocked Supabase)", () => {
     await page.getByRole("button", { name: /sign out/i }).click()
     await page.waitForURL("**/", { timeout: 15_000 })
     await expect(page.getByText(/girl's girl/i).first()).toBeVisible()
+    expect(recorded.signOuts).toBe(1)
   })
 })
 
