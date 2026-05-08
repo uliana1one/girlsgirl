@@ -3,39 +3,162 @@ import { NextResponse } from 'next/server'
 
 import { createClient } from '@/lib/supabase/server'
 
+function backendHostname(backendBase: string | undefined): string {
+  if (!backendBase) return '(unset)'
+  try {
+    return new URL(backendBase).hostname
+  } catch {
+    return '(invalid BACKEND_URL)'
+  }
+}
+
+function truncateForLog(text: string, max = 600): string {
+  const t = text.replace(/\s+/g, ' ').trim()
+  return t.length <= max ? t : `${t.slice(0, max)}…`
+}
+
+/** Accepts `https://host`, `host`, strips trailing slash; rejects invalid values. */
+function normalizeBackendBase(raw: string | undefined): string | null {
+  if (!raw) return null
+  let s = raw.trim().replace(/\/$/, '')
+  if (!s) return null
+  if (!/^https?:\/\//i.test(s)) {
+    s = `https://${s}`
+  }
+  try {
+    const u = new URL(s)
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
+    return `${u.protocol}//${u.host}`
+  } catch {
+    return null
+  }
+}
+
+function parseUpstreamDetail(text: string): string | undefined {
+  try {
+    const j = JSON.parse(text) as { detail?: unknown }
+    if (typeof j.detail === 'string') return j.detail
+  } catch {
+    return undefined
+  }
+  return undefined
+}
+
 /**
  * After a feedback row is inserted, forwards the row to the FastAPI `/webhooks/feedback`
  * handler (same as Database Webhooks). Avoids relying on pg_net from Supabase.
  *
  * Env (Vercel / Next server):
- * - BACKEND_URL — FastAPI base URL (no trailing slash)
+ * - BACKEND_URL — FastAPI base URL (`https://…` recommended; bare hostname gets https://)
  * - WEBHOOK_SECRET — must match the backend WEBHOOK_SECRET
  * - SUPABASE_SERVICE_ROLE_KEY — required for anonymous feedback (cannot SELECT own row under RLS)
+ * - BACKEND_VERCEL_PROTECTION_BYPASS (optional) — if the backend project uses Vercel Deployment
+ *   Protection, set this to the same bypass secret and we send header x-vercel-protection-bypass.
+ *
+ * Logs (Vercel → Functions → feedback-notify): look for prefix `feedback-notify:`.
  */
-async function forwardToBackend(record: Record<string, unknown>) {
-  const backendBase = process.env.BACKEND_URL?.replace(/\/$/, '')
-  const secret = process.env.WEBHOOK_SECRET
+type ForwardResult =
+  | { ok: true }
+  | { ok: false; reason: 'missing_env' }
+  | { ok: false; reason: 'backend'; status: number; detail?: string }
+  | { ok: false; reason: 'fetch_error'; message: string }
+
+function hintForUpstreamStatus(status: number): string {
+  if (status === 401) {
+    return (
+      'Backend returned 401. Fix WEBHOOK_SECRET (must match backend env), or disable Deployment ' +
+      'Protection on the backend Vercel project, or set BACKEND_VERCEL_PROTECTION_BYPASS here ' +
+      '(same value as the bypass secret in the backend project settings).'
+    )
+  }
+  if (status >= 500) {
+    return (
+      'Backend returned 5xx — check backend Vercel logs for the error (often missing env vars, ' +
+      'SMTP failure, or Supabase settings on the API project).'
+    )
+  }
+  return `Backend returned HTTP ${status}. See Vercel logs for the backend and feedback-notify functions.`
+}
+
+function jsonForForwardFailure(
+  result:
+    | Extract<ForwardResult, { reason: 'backend' }>
+    | Extract<ForwardResult, { reason: 'fetch_error' }>,
+) {
+  if (result.reason === 'fetch_error') {
+    return {
+      error: 'Notify failed',
+      hint: `Could not reach BACKEND_URL: ${result.message}`,
+    }
+  }
+  const base = hintForUpstreamStatus(result.status)
+  const detailNote =
+    result.detail && !base.includes(result.detail)
+      ? ` Backend said: ${result.detail}`
+      : ''
+  return {
+    error: 'Notify failed',
+    upstreamStatus: result.status,
+    upstreamDetail: result.detail,
+    hint: base + detailNote,
+  }
+}
+
+async function forwardToBackend(record: Record<string, unknown>): Promise<ForwardResult> {
+  const backendBase = normalizeBackendBase(process.env.BACKEND_URL)
+  const secret = process.env.WEBHOOK_SECRET?.trim()
   if (!backendBase || !secret) {
-    console.warn('feedback-notify: BACKEND_URL or WEBHOOK_SECRET missing')
-    return { ok: false as const, reason: 'missing_env' }
+    console.warn('feedback-notify: skip — missing env', {
+      hasBackendUrl: Boolean(backendBase),
+      hasWebhookSecret: Boolean(secret),
+      rawBackendUrlSet: Boolean(process.env.BACKEND_URL?.trim()),
+    })
+    return { ok: false, reason: 'missing_env' }
   }
 
-  const res = await fetch(`${backendBase}/webhooks/feedback`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-webhook-secret': secret,
-    },
-    body: JSON.stringify({ record }),
+  const bypass = process.env.BACKEND_VERCEL_PROTECTION_BYPASS?.trim()
+
+  console.info('feedback-notify: POST /webhooks/feedback', {
+    host: backendHostname(backendBase),
+    recordKeys: Object.keys(record),
+    protectionBypassSet: Boolean(bypass),
   })
+
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'x-webhook-secret': secret,
+  }
+  if (bypass) {
+    headers['x-vercel-protection-bypass'] = bypass
+  }
+
+  let res: Response
+  try {
+    res = await fetch(`${backendBase}/webhooks/feedback`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ record }),
+    })
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    console.error('feedback-notify: fetch failed', { host: backendHostname(backendBase), message })
+    return { ok: false, reason: 'fetch_error', message }
+  }
 
   if (!res.ok) {
     const text = await res.text()
-    console.error('feedback-notify: backend', res.status, text)
-    return { ok: false as const, reason: 'backend', status: res.status }
+    const detail = parseUpstreamDetail(text)
+    console.error('feedback-notify: backend error', {
+      status: res.status,
+      host: backendHostname(backendBase),
+      detail,
+      body: truncateForLog(text),
+    })
+    return { ok: false, reason: 'backend', status: res.status, detail }
   }
 
-  return { ok: true as const }
+  console.info('feedback-notify: backend ok', { host: backendHostname(backendBase) })
+  return { ok: true }
 }
 
 export async function POST(request: Request) {
@@ -59,6 +182,12 @@ export async function POST(request: Request) {
     const message = typeof b.message === 'string' ? b.message.trim() : ''
     const pageUrl = typeof b.page_url === 'string' ? b.page_url : ''
     if (!message || !pageUrl || !url || !serviceKey) {
+      console.warn('feedback-notify: anon path skipped — incomplete data or env', {
+        hasMessage: Boolean(message),
+        hasPageUrl: Boolean(pageUrl),
+        hasSupabaseUrl: Boolean(url),
+        hasServiceRoleKey: Boolean(serviceKey),
+      })
       return NextResponse.json({ ok: true, skipped: true })
     }
 
@@ -76,15 +205,19 @@ export async function POST(request: Request) {
 
     const row = rows?.[0]
     if (!row) {
+      console.warn('feedback-notify: anon row not found (recent matching feedback)')
       return NextResponse.json({ error: 'Not found' }, { status: 404 })
     }
 
+    console.info('feedback-notify: anon relay row id=%s', row.id)
     const result = await forwardToBackend(row as Record<string, unknown>)
     if (!result.ok && result.reason === 'missing_env') {
       return NextResponse.json({ ok: true, skipped: true })
     }
     if (!result.ok) {
-      return NextResponse.json({ error: 'Notify failed' }, { status: 502 })
+      const payload = jsonForForwardFailure(result)
+      const status = result.reason === 'fetch_error' ? 503 : 502
+      return NextResponse.json(payload, { status })
     }
     return NextResponse.json({ ok: true })
   }
@@ -115,15 +248,19 @@ export async function POST(request: Request) {
   }
 
   if (!record) {
+    console.warn('feedback-notify: no feedback row for id=%s (auth lookup failed)', id)
     return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }
 
+  console.info('feedback-notify: authenticated relay id=%s', id)
   const result = await forwardToBackend(record)
   if (!result.ok && result.reason === 'missing_env') {
     return NextResponse.json({ ok: true, skipped: true })
   }
   if (!result.ok) {
-    return NextResponse.json({ error: 'Notify failed' }, { status: 502 })
+    const payload = jsonForForwardFailure(result)
+    const status = result.reason === 'fetch_error' ? 503 : 502
+    return NextResponse.json(payload, { status })
   }
 
   return NextResponse.json({ ok: true })

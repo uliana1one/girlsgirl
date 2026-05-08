@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends
@@ -17,6 +18,8 @@ from girlsgirl.services.notifications import (
 from girlsgirl.settings import Settings
 from girlsgirl.web.deps import mailer, require_webhook_secret, settings, signer
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(dependencies=[Depends(require_webhook_secret)])
 
 
@@ -33,10 +36,30 @@ def feedback(
     m: MailerProtocol = Depends(mailer),
     s: Settings = Depends(settings),
 ) -> dict:
-    built = build_feedback_email(_record(payload))
-    if built is not None:
-        subject, html = built
-        m.send(to=str(s.admin_email), subject=subject, html=html)
+    record = _record(payload)
+    msg_preview = (record.get("message") or "")[:80]
+    logger.info(
+        "webhook.feedback: received keys=%s message_len=%s",
+        sorted(record.keys()),
+        len(record.get("message") or ""),
+    )
+    built = build_feedback_email(record)
+    if built is None:
+        logger.info(
+            "webhook.feedback: no outbound email (empty message or invalid record); preview=%r",
+            msg_preview,
+        )
+        return {"ok": True}
+    subject, html = built
+    admin = str(s.admin_email).strip()
+    logger.info(
+        "webhook.feedback: sending mail subject=%r to=%r html_len=%s",
+        subject,
+        admin if admin else "(blank ADMIN_EMAIL)",
+        len(html),
+    )
+    m.send(to=str(s.admin_email), subject=subject, html=html)
+    logger.info("webhook.feedback: mailer.send finished ok")
     return {"ok": True}
 
 

@@ -33,11 +33,20 @@ export function FeedbackWidget() {
       ok?: boolean
       skipped?: boolean
       error?: string
+      hint?: string
+      upstreamStatus?: number
+      upstreamDetail?: string
     }
     if (!res.ok) {
-      setPostSubmitNotice(
-        "Your feedback was saved, but we couldn’t notify the team automatically. They can still see it in the database.",
-      )
+      const base =
+        "Your feedback was saved, but we couldn’t notify the team automatically."
+      const hint = typeof data.hint === "string" ? data.hint : ""
+      const detail =
+        typeof data.upstreamDetail === "string" ? data.upstreamDetail : ""
+      const parts = [base]
+      if (hint) parts.push(hint)
+      if (detail && !hint.includes(detail)) parts.push(`(${detail})`)
+      setPostSubmitNotice(parts.join(" "))
       return
     }
     if (data.skipped) {

@@ -20,3 +20,8 @@ def test_wrong_secret_raises_401() -> None:
     with pytest.raises(HTTPException) as exc:
         verify_webhook_secret(x_webhook_secret="nope", expected="abc")
     assert exc.value.status_code == 401
+
+
+def test_secrets_trimmed_so_env_whitespace_does_not_break() -> None:
+    verify_webhook_secret(x_webhook_secret="  abc  ", expected="abc")
+    verify_webhook_secret(x_webhook_secret="abc", expected="  abc  ")
