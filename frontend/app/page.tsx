@@ -27,7 +27,7 @@ export default async function Home() {
                 Women Supporting Women
               </div>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-foreground mb-6 text-balance">
-                Get Things Done with <br /> a <br />
+                Get Things Done with a
                 <span className="text-primary block mt-2">Girl&apos;s Girl</span>
               </h1>
               <p className="text-lg sm:text-xl text-muted-foreground mb-10 leading-relaxed text-pretty">
@@ -133,8 +133,8 @@ export default async function Home() {
               Girl&apos;s Girl - Women Supporting Women
             </p>
             <p className="text-muted-foreground text-sm">
-              Made with love for our community
-            </p>
+              Have feedback? email the founder at <a href="mailto:zawulyana@gmail.com" className="text-primary hover:underline font-medium">zawulyana@gmail.com</a>.
+            </p> 
           </div>
         </div>
       </footer>

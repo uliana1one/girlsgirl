@@ -12,14 +12,11 @@ export function FeedbackWidget() {
   const [message, setMessage] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
-  /** Set when feedback row saved but admin notify missed env or failed (still success for user). */
-  const [postSubmitNotice, setPostSubmitNotice] = useState<string | null>(null)
   /** Set when Supabase insert fails (permission, rate limit, etc.). */
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   const openWidget = () => {
     setIsOpen(true)
-    setPostSubmitNotice(null)
     setSubmitError(null)
     void track(FEEDBACK_OPEN)
   }
@@ -28,7 +25,6 @@ export function FeedbackWidget() {
     if (!message.trim()) return
 
     setIsSubmitting(true)
-    setPostSubmitNotice(null)
     setSubmitError(null)
     try {
       const trimmed = message.trim()
@@ -44,11 +40,6 @@ export function FeedbackWidget() {
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean
         error?: string
-        savedViaEmail?: boolean
-        notifySkipped?: boolean
-        notifyFailed?: boolean
-        notifyHint?: string
-        upstreamDetail?: string
       }
 
       if (!res.ok || !data.ok) {
@@ -60,33 +51,12 @@ export function FeedbackWidget() {
         return
       }
 
-      if (data.savedViaEmail) {
-        setPostSubmitNotice(
-          "We couldn’t store your feedback in our database, so we emailed it to the team instead.",
-        )
-      } else if (data.notifySkipped) {
-        setPostSubmitNotice(
-          "Your feedback was saved. Set BACKEND_URL and WEBHOOK_SECRET on the site host (Vercel) to receive admin emails.",
-        )
-      } else if (data.notifyFailed) {
-        const base =
-          "Your feedback was saved, but we couldn’t notify the team automatically."
-        const hint = typeof data.notifyHint === "string" ? data.notifyHint : ""
-        const detail =
-          typeof data.upstreamDetail === "string" ? data.upstreamDetail : ""
-        const parts = [base]
-        if (hint) parts.push(hint)
-        if (detail && !hint.includes(detail)) parts.push(`(${detail})`)
-        setPostSubmitNotice(parts.join(" "))
-      }
-
       void track(FEEDBACK_SUBMIT)
       setSubmitted(true)
       setMessage("")
       setTimeout(() => {
         setIsOpen(false)
         setSubmitted(false)
-        setPostSubmitNotice(null)
         setSubmitError(null)
       }, 4000)
     } catch (error) {
@@ -125,9 +95,6 @@ export function FeedbackWidget() {
                 <Check className="h-5 w-5" />
                 <span className="font-medium">Thank you!</span>
               </div>
-              {postSubmitNotice ? (
-                <p className="text-xs text-amber-800 dark:text-amber-200 max-w-full">{postSubmitNotice}</p>
-              ) : null}
             </div>
           ) : (
             <>
