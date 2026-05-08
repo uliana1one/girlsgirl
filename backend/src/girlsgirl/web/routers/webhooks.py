@@ -84,10 +84,19 @@ def profile_insert(
 ) -> dict:
     """Notify admin when a new ``profiles`` row is created (new account)."""
 
-    built = build_new_account_email(_record(payload))
+    rec = _record(payload)
+    logger.info(
+        "webhook.profile_insert: keys=%s admin_email_set=%s",
+        sorted(rec.keys()),
+        bool(str(s.admin_email).strip()),
+    )
+    built = build_new_account_email(rec)
     if built is not None:
         subject, html = built
         m.send(to=str(s.admin_email), subject=subject, html=html)
+        logger.info("webhook.profile_insert: mailer.send finished ok")
+    else:
+        logger.info("webhook.profile_insert: no email built (missing id?)")
     return {"ok": True}
 
 
@@ -104,8 +113,15 @@ def profile(
 
     record = _record(payload)
     old_record = _record(payload, key="old_record")
+    ver_submit = is_verification_submission(record, old_record)
+    provider_enroll = is_provider_enrollment(record, old_record)
+    logger.info(
+        "webhook.profile: verification_submission=%s provider_enrollment=%s",
+        ver_submit,
+        provider_enroll,
+    )
 
-    if is_verification_submission(record, old_record):
+    if ver_submit:
         signed_url: str | None = None
         path = (record.get("verification_video_path") or "").strip()
         if path:
@@ -117,10 +133,12 @@ def profile(
                 signed_url = None
         subject, html = build_verification_email(record, signed_video_url=signed_url)
         m.send(to=str(s.admin_email), subject=subject, html=html)
+        logger.info("webhook.profile: verification email sent")
 
-    if is_provider_enrollment(record, old_record):
+    if provider_enroll:
         subject, html = build_provider_email(record)
         m.send(to=str(s.admin_email), subject=subject, html=html)
+        logger.info("webhook.profile: provider enrollment email sent")
 
     return {"ok": True}
 
