@@ -108,7 +108,7 @@ test.describe("Sign-up + video verification", () => {
     expect(pageErrors).toHaveLength(0)
   })
 
-  test("when signUp returns no session (email confirmation on), upload is skipped and an actionable error is shown", async ({
+  test("when signUp returns no session (email confirmation on), redirects to check-email and skips upload", async ({
     page,
   }) => {
     const recorded = await installSupabaseRoutes(page, { signupNoSession: true })
@@ -124,12 +124,11 @@ test.describe("Sign-up + video verification", () => {
     await page.getByRole("button", { name: /stop recording/i }).click()
     await page.getByRole("button", { name: /complete sign up/i }).click()
 
-    await expect(page.locator("[data-slot=alert]")).toContainText(
-      /email confirmation is required/i,
-    )
+    await page.waitForURL("**/auth/sign-up-success**")
+    expect(page.url()).toContain("pending=video")
+    await expect(page.getByText(/check your email/i)).toBeVisible()
     expect(recorded.uploads).toHaveLength(0)
     expect(recorded.updates.find((u) => u.table === "profiles")).toBeUndefined()
-    expect(page.url()).toContain("/auth/sign-up")
   })
 
   test("Storage RLS 403 is surfaced verbatim", async ({ page }) => {

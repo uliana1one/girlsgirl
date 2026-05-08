@@ -156,6 +156,9 @@ describe("SignUpPage submit", () => {
     expect(supa.signUp.mock.calls[0][0].email).toBe("jane@example.com")
     expect(supa.signUp.mock.calls[0][0].password).toBe("supersecret")
     expect(supa.signUp.mock.calls[0][0].options.data.full_name).toBe("Jane Doe")
+    expect(supa.signUp.mock.calls[0][0].options.emailRedirectTo).toMatch(
+      /^http:\/\/localhost(:\d+)?\/auth\/callback$/,
+    )
 
     expect(supa.client.storage.from).toHaveBeenCalledWith("verifications")
     expect(supa.upload).toHaveBeenCalledTimes(1)
@@ -215,7 +218,7 @@ describe("SignUpPage submit", () => {
     expect(pushMock).not.toHaveBeenCalled()
   })
 
-  it("warns and skips upload when signUp returns no session (email confirmation on)", async () => {
+  it("redirects to sign-up-success when signUp returns no session (email confirmation on)", async () => {
     installMediaMocks()
     const supa = buildSupabaseMock({ noSession: true })
     createClientMock.mockReturnValue(supa.client)
@@ -223,12 +226,11 @@ describe("SignUpPage submit", () => {
     render(<SignUpPage />)
     await recordAndSubmit(user)
 
-    expect(
-      await screen.findByText(/email confirmation is required/i),
-    ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(pushMock).toHaveBeenCalledWith("/auth/sign-up-success?pending=video"),
+    )
     expect(supa.upload).not.toHaveBeenCalled()
     expect(supa.update).not.toHaveBeenCalled()
-    expect(pushMock).not.toHaveBeenCalled()
   })
 
   it("surfaces upload errors and does not redirect", async () => {
