@@ -4,7 +4,6 @@ import { useState } from "react"
 import { MessageCircleQuestion, X, Send, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { createClient } from "@/lib/supabase/client"
 import { track } from "@/lib/analytics"
 import { FEEDBACK_OPEN, FEEDBACK_SUBMIT } from "@/lib/analytics-events"
 
@@ -25,40 +24,6 @@ export function FeedbackWidget() {
     void track(FEEDBACK_OPEN)
   }
 
-  const notifyAdmin = async (body: Record<string, unknown>) => {
-    const res = await fetch("/api/triggers/feedback-notify", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      credentials: "include",
-    })
-    const data = (await res.json().catch(() => ({}))) as {
-      ok?: boolean
-      skipped?: boolean
-      error?: string
-      hint?: string
-      upstreamStatus?: number
-      upstreamDetail?: string
-    }
-    if (!res.ok) {
-      const base =
-        "Your feedback was saved, but we couldn’t notify the team automatically."
-      const hint = typeof data.hint === "string" ? data.hint : ""
-      const detail =
-        typeof data.upstreamDetail === "string" ? data.upstreamDetail : ""
-      const parts = [base]
-      if (hint) parts.push(hint)
-      if (detail && !hint.includes(detail)) parts.push(`(${detail})`)
-      setPostSubmitNotice(parts.join(" "))
-      return
-    }
-    if (data.skipped) {
-      setPostSubmitNotice(
-        "Your feedback was saved. Set BACKEND_URL and WEBHOOK_SECRET on the site host (Vercel) to receive admin emails.",
-      )
-    }
-  }
-
   const handleSubmit = async () => {
     if (!message.trim()) return
 
@@ -66,62 +31,53 @@ export function FeedbackWidget() {
     setPostSubmitNotice(null)
     setSubmitError(null)
     try {
-      const supabase = createClient()
-      const { data: { user } } = await supabase.auth.getUser()
       const trimmed = message.trim()
       const pageUrl = window.location.pathname
 
-      const payload = {
-        user_id: user?.id || null,
-        message: trimmed,
-        page_url: pageUrl,
+      const res = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: trimmed, page_url: pageUrl }),
+        credentials: "include",
+      })
+
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean
+        error?: string
+        savedViaEmail?: boolean
+        notifySkipped?: boolean
+        notifyFailed?: boolean
+        notifyHint?: string
+        upstreamDetail?: string
       }
 
-      if (user) {
-        const { data: row, error } = await supabase
-          .from("feedback")
-          .insert(payload)
-          .select("id")
-          .single()
+      if (!res.ok || !data.ok) {
+        setSubmitError(
+          typeof data.error === "string"
+            ? data.error
+            : "Could not save your feedback. Please try again or email us.",
+        )
+        return
+      }
 
-        if (error) {
-          console.error("Failed to submit feedback:", error)
-          setSubmitError(
-            error.message ||
-              "Could not save your feedback (database error). Please try again or email us.",
-          )
-          return
-        }
-
-        try {
-          await notifyAdmin({ id: row.id })
-        } catch {
-          setPostSubmitNotice(
-            "Your feedback was saved, but notifying the team failed (network error).",
-          )
-        }
-      } else {
-        const { error } = await supabase.from("feedback").insert(payload)
-        if (error) {
-          console.error("Failed to submit feedback:", error)
-          setSubmitError(
-            error.message ||
-              "Could not save your feedback (database error). Please try again or email us.",
-          )
-          return
-        }
-
-        try {
-          await notifyAdmin({
-            anon: true,
-            message: trimmed,
-            page_url: pageUrl,
-          })
-        } catch {
-          setPostSubmitNotice(
-            "Your feedback was saved, but notifying the team failed (network error).",
-          )
-        }
+      if (data.savedViaEmail) {
+        setPostSubmitNotice(
+          "We couldn’t store your feedback in our database, so we emailed it to the team instead.",
+        )
+      } else if (data.notifySkipped) {
+        setPostSubmitNotice(
+          "Your feedback was saved. Set BACKEND_URL and WEBHOOK_SECRET on the site host (Vercel) to receive admin emails.",
+        )
+      } else if (data.notifyFailed) {
+        const base =
+          "Your feedback was saved, but we couldn’t notify the team automatically."
+        const hint = typeof data.notifyHint === "string" ? data.notifyHint : ""
+        const detail =
+          typeof data.upstreamDetail === "string" ? data.upstreamDetail : ""
+        const parts = [base]
+        if (hint) parts.push(hint)
+        if (detail && !hint.includes(detail)) parts.push(`(${detail})`)
+        setPostSubmitNotice(parts.join(" "))
       }
 
       void track(FEEDBACK_SUBMIT)
@@ -135,6 +91,7 @@ export function FeedbackWidget() {
       }, 4000)
     } catch (error) {
       console.error("Failed to submit feedback:", error)
+      setSubmitError("Could not send feedback (network error). Please try again or email us.")
     } finally {
       setIsSubmitting(false)
     }
@@ -161,8 +118,7 @@ export function FeedbackWidget() {
               zawulyana@gmail.com
             </a>.
           </p>
-     
-          
+
           {submitted ? (
             <div className="flex flex-col items-center gap-2 py-8 text-center px-1">
               <div className="flex items-center justify-center gap-2 text-primary">
@@ -181,7 +137,7 @@ export function FeedbackWidget() {
                 </p>
               ) : null}
               <Textarea
-                placeholder="Can&apos;t find a function? Have an issue? Let us know! We'll try to respond within 24 hours."
+                placeholder="Can&apos;t find a function? Have an issue? Let us know! We&apos;ll try to respond within 24 hours."
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 className="min-h-24 resize-none mb-3"

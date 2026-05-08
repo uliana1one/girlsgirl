@@ -77,7 +77,7 @@ test.describe("Outbound webhooks (e2e stand-in for admin emails)", () => {
 
     const notified = page.waitForResponse(
       (res) =>
-        res.url().includes("/api/triggers/feedback-notify") &&
+        res.url().includes("/api/feedback") &&
         res.request().method() === "POST" &&
         res.ok(),
       { timeout: 15_000 },
