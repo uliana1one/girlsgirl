@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/client"
 import { Button } from "@/components/ui/button"
@@ -13,7 +12,6 @@ import { FeedbackWidget } from "@/components/feedback-widget"
 import { ArrowLeft, Loader2 } from "lucide-react"
 
 export default function LoginPage() {
-  const router = useRouter()
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
@@ -36,8 +34,10 @@ export default function LoginPage() {
         return
       }
 
-      router.push("/dashboard")
-      router.refresh()
+      // Full page load so Supabase auth cookies are definitely attached before
+      // middleware + dashboard RSC run. router.push + refresh can race the cookie
+      // sync and cause repeated auth/RSC work (browser pegged; feels like OS freeze).
+      window.location.assign("/dashboard")
     } catch {
       setError("An unexpected error occurred")
     } finally {
