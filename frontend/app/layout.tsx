@@ -1,34 +1,30 @@
 import type { Metadata } from 'next'
-import { Poppins } from 'next/font/google'
+import { GeistMono } from 'geist/font/mono'
+import { Inter, Poppins } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
 
-const poppins = Poppins({ 
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-sans"
-});
+/** Body/UI: neo-grotesque in the Helvetica Neue / Arial lineage (Inter). */
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+})
+
+/** Display / headings — distinct from body copy. */
+const poppins = Poppins({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700'],
+  variable: '--font-poppins',
+})
 
 export const metadata: Metadata = {
   title: "Girl's Girl - Women Supporting Women",
   description: 'A platform exclusively for women to request and provide services to each other',
   generator: 'v0.app',
   icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
+    icon: [{ url: '/icon.jpg', type: 'image/jpeg' }],
+    apple: [{ url: '/icon.jpg', type: 'image/jpeg' }],
   },
 }
 
@@ -38,7 +34,10 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={poppins.variable}>
+    <html
+      lang="en"
+      className={`${inter.variable} ${GeistMono.variable} ${poppins.variable}`}
+    >
       <body className="font-sans antialiased bg-background">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}

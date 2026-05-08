@@ -141,11 +141,11 @@ export function FeedbackWidget() {
   }
 
   return (
-    <div className="fixed bottom-6 right-6 z-50">
+    <div className="fixed bottom-6 right-6 z-50 font-sans">
       {isOpen ? (
         <div className="bg-card border border-border rounded-2xl shadow-xl p-4 w-80 animate-in slide-in-from-bottom-4">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="font-semibold text-foreground">Send Feedback</h3>
+            <h3 className="font-sans font-semibold text-foreground">Send Feedback</h3>
             <Button
               variant="ghost"
               size="icon"

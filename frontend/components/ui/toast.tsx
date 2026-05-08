@@ -94,6 +94,7 @@ const ToastTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Title
     ref={ref}
+    data-slot="toast-title"
     className={cn('text-sm font-semibold', className)}
     {...props}
   />

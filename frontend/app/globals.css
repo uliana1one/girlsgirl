@@ -1,6 +1,13 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
+/*
+ * Font mutability (single place to swap families):
+ * - app/layout.tsx — load fonts and expose CSS variables (--font-inter, --font-poppins, --font-geist-mono).
+ * - This file @theme below — map --font-sans (UI/body) and --font-heading (page + dialog titles).
+ * - Components: buttons use font-sans explicitly; nav/footer/feedback use font-sans on chrome.
+ */
+
 @custom-variant dark (&:is(.dark *));
 
 :root {
@@ -75,8 +82,13 @@
 }
 
 @theme inline {
-  --font-sans: 'Geist', 'Geist Fallback';
-  --font-mono: 'Geist Mono', 'Geist Mono Fallback';
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-poppins);
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -121,5 +133,25 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  [data-slot='card-title'],
+  [data-slot='dialog-title'],
+  [data-slot='alert-title'],
+  [data-slot='sheet-title'],
+  [data-slot='drawer-title'],
+  [data-slot='alert-dialog-title'],
+  [data-slot='empty-title'],
+  [data-slot='item-title'],
+  [data-slot='toast-title'] {
+    font-family: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
   }
 }
