@@ -30,12 +30,14 @@ interface Profile {
   is_admin?: boolean | null
   provider_skills: string | null
   provider_description: string | null
+  provider_city: string | null
 }
 
 interface Request {
   id: string
   title: string
   description: string
+  city: string | null
   budget: string | null
   status: string
   created_at: string
@@ -72,11 +74,13 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
   // Request form
   const [requestTitle, setRequestTitle] = useState("")
   const [requestDescription, setRequestDescription] = useState("")
+  const [requestCity, setRequestCity] = useState("")
   const [requestBudget, setRequestBudget] = useState("")
 
   // Provider form
   const [providerSkills, setProviderSkills] = useState(profile?.provider_skills || "")
   const [providerDescription, setProviderDescription] = useState(profile?.provider_description || "")
+  const [providerCity, setProviderCity] = useState(profile?.provider_city || "")
 
   const handleTabChange = (value: string) => {
     setActiveTab(value)
@@ -98,9 +102,10 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
           user_id: user.id,
           title: requestTitle,
           description: requestDescription,
+          city: requestCity.trim(),
           budget: requestBudget || null,
         })
-        .select("id, title, description, budget, status, created_at")
+        .select("id, title, description, city, budget, status, created_at")
         .single()
 
       if (error) {
@@ -112,6 +117,7 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
       setSuccess("Your request has been submitted! We'll match you with a provider soon.")
       setRequestTitle("")
       setRequestDescription("")
+      setRequestCity("")
       setRequestBudget("")
       if (newRequest) {
         setLocalRequests((prev) => [newRequest as Request, ...prev])
@@ -137,6 +143,7 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
           is_provider: true,
           provider_skills: providerSkills,
           provider_description: providerDescription,
+          provider_city: providerCity.trim(),
         })
         .eq("id", user.id)
 
@@ -314,6 +321,9 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
                           <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
                             {request.description}
                           </p>
+                          {request.city && (
+                            <p className="text-sm text-muted-foreground mt-2">City: {request.city}</p>
+                          )}
                           {request.budget && (
                             <p className="text-sm text-primary mt-2">Budget: {request.budget}</p>
                           )}
@@ -383,6 +393,17 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
                 </div>
 
                 <div className="space-y-2">
+                  <Label htmlFor="requestCity">City</Label>
+                  <Input
+                    id="requestCity"
+                    placeholder="Where do you need this service?"
+                    value={requestCity}
+                    onChange={(e) => setRequestCity(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
                   <Label htmlFor="requestBudget">Budget (optional)</Label>
                   <Input
                     id="requestBudget"
@@ -446,6 +467,17 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
                     placeholder="e.g., Web Design, Photography, Coaching, Legal..."
                     value={providerSkills}
                     onChange={(e) => setProviderSkills(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="providerCity">City</Label>
+                  <Input
+                    id="providerCity"
+                    placeholder="Where are you based?"
+                    value={providerCity}
+                    onChange={(e) => setProviderCity(e.target.value)}
                     required
                   />
                 </div>

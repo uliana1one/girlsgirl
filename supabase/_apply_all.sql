@@ -394,3 +394,7 @@ begin
   return new;
 end;
 $$;
+
+-- 0011_request_city_provider_city.sql
+alter table public.requests add column if not exists city text;
+alter table public.profiles add column if not exists provider_city text;

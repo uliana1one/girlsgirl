@@ -88,6 +88,9 @@
                 <div>
                   <div class="font-medium">{{ r.title }}</div>
                   <div class="text-sm text-slate-700 whitespace-pre-wrap">{{ r.description }}</div>
+                  {% if r.city %}
+                    <div class="text-sm text-slate-600 mt-1">City: {{ r.city }}</div>
+                  {% endif %}
                   {% if r.budget %}
                     <div class="text-sm text-slate-600 mt-1">Budget: {{ r.budget }}</div>
                   {% endif %}
@@ -103,7 +106,7 @@
                 <select name="provider_id" class="flex-1 border rounded-lg px-3 py-2" required>
                   <option value="" disabled selected>Select provider…</option>
                   {% for p in providers %}
-                    <option value="{{ p.id }}">{{ p.full_name or p.id }} — {{ p.provider_skills or "skills: —" }}</option>
+                    <option value="{{ p.id }}">{{ p.full_name or p.id }}{% if p.provider_city %} — {{ p.provider_city }}{% endif %} — {{ p.provider_skills or "skills: —" }}</option>
                   {% endfor %}
                 </select>
                 <input name="note" class="flex-1 border rounded-lg px-3 py-2" placeholder="Note (optional)" />

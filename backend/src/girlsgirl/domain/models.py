@@ -18,6 +18,7 @@ class Profile(BaseModel):
     is_provider: bool = False
     provider_skills: str | None = None
     provider_description: str | None = None
+    provider_city: str | None = None
     is_admin: bool = False
 
 
@@ -26,6 +27,7 @@ class Request(BaseModel):
     user_id: UUID
     title: str
     description: str
+    city: str | None = None
     budget: str | None = None
     status: RequestStatus = RequestStatus.PENDING
     created_at: datetime | None = None
