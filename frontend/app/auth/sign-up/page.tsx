@@ -168,12 +168,15 @@ export default function SignUpPage() {
       const supabase = createClient()
       
       // Sign up the user
+      // Always use the current site origin so production never sends users to localhost
+      // (NEXT_PUBLIC_DEV_* is easy to mis-set in Vercel and gets baked into the client bundle).
+      const emailRedirectTo = `${window.location.origin}/auth/callback`
+
       const { data, error: signUpError } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          emailRedirectTo: process.env.NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL ?? 
-            `${window.location.origin}/auth/callback`,
+          emailRedirectTo,
           data: {
             full_name: fullName,
           },
@@ -203,16 +206,13 @@ export default function SignUpPage() {
         return
       }
 
-      // If email confirmation is enabled on the Supabase project, signUp returns
-      // no session; without a session, auth.uid() is null and Storage RLS will
-      // silently deny the upload. Bail early with an actionable message instead.
+      // If email confirmation is enabled, signUp returns user but no session — Storage
+      // upload would fail under RLS. Send users to the same "check your email" screen;
+      // after they confirm and log in they can finish verification (re-record on sign-up
+      // or complete from dashboard when we add that flow).
       if (!data.session) {
-        setError(
-          "Your account is created, but email confirmation is required before " +
-            "we can upload your verification video. Disable 'Confirm email' in " +
-            "Supabase Auth settings (or confirm via the email link, then come " +
-            "back to record again).",
-        )
+        releaseStream()
+        router.push("/auth/sign-up-success?pending=video")
         return
       }
 

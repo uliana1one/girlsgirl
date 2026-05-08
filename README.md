@@ -88,18 +88,26 @@ Security and privacy:
 
 ### 0) One-time Supabase project setup
 
-For the verification-video upload to actually land in Storage at signup time,
-the user's session needs to exist immediately after `supabase.auth.signUp()`.
-That means **disabling email confirmation** in Supabase:
+**Verification video upload** needs an authenticated Supabase session. With **Confirm email**
+turned **on**, `signUp` does not return a session until the user clicks the link in their inbox,
+so the app **cannot upload the video during the same step**. After our UX update, users who require
+confirmation are sent to **Check your email** and told to **log in after confirming**, then return
+to complete the video (or turn confirmation off for the smoothest MVP).
 
-1. Open **Authentication → Providers → Email**
-2. Toggle **Confirm email** to **off**
-3. Save
+**If confirmation emails never arrive**, that is configured in Supabase—not in this repo:
 
-If you keep email confirmation on, the signup page now detects the missing
-session and shows an explicit error instead of silently failing — but the
-video isn't uploaded. (A future iteration could move the upload through the
-backend with the service role key, which would work either way.)
+1. **Authentication → Providers → Email** — Confirm email on/off.
+2. **Project Settings → Authentication** (or **Authentication → Email Templates**) — For reliable delivery,
+   configure **custom SMTP** (SendGrid, Resend, AWS SES, Gmail, etc.). The built-in sender is rate-limited
+   and often lands in spam or is blocked.
+3. **Authentication → URL Configuration** — Set **Site URL** to your production site (e.g.
+   `https://your-app.vercel.app`). Under **Redirect URLs**, allow:
+   - `https://your-app.vercel.app/auth/callback`
+   - `http://localhost:3000/auth/callback` (local dev)
+4. **Logs → Auth** in the Supabase dashboard — inspect delivery errors.
+
+The app always sets `emailRedirectTo` to **`{current origin}/auth/callback`** so production never
+accidentally uses a localhost URL baked in from env.
 
 ### 1) Frontend
 
@@ -113,7 +121,7 @@ Create `frontend/.env.local` with:
 
 - `NEXT_PUBLIC_SUPABASE_URL=...`
 - `NEXT_PUBLIC_SUPABASE_ANON_KEY=...`
-- `NEXT_PUBLIC_DEV_SUPABASE_REDIRECT_URL=http://localhost:3000/auth/callback` (optional; defaults to current origin)
+- `NEXT_PUBLIC_SITE_URL=https://your-production-domain` (recommended on Vercel for metadata / OG URLs)
 
 Frontend runs on `http://localhost:3000`.
 

@@ -1,10 +1,17 @@
+"use client"
+
+import { Suspense } from "react"
 import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { FeedbackWidget } from "@/components/feedback-widget"
 import { Mail, ArrowRight } from "lucide-react"
 
-export default function SignUpSuccessPage() {
+function SignUpSuccessInner() {
+  const searchParams = useSearchParams()
+  const pendingVideo = searchParams.get("pending") === "video"
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <div className="flex-1 flex items-center justify-center px-4 py-12">
@@ -20,10 +27,28 @@ export default function SignUpSuccessPage() {
           </CardHeader>
           <CardContent className="space-y-6">
             <p className="text-muted-foreground">
-              Please check your email inbox and click the confirmation link to activate your account. 
-              Once confirmed, we&apos;ll review your verification video and get you set up.
+              Please check your inbox (and spam) and click the confirmation link from Supabase to
+              activate your account.
             </p>
-            
+
+            {pendingVideo ? (
+              <div className="bg-accent/50 rounded-xl p-4 text-left">
+                <p className="text-sm text-muted-foreground">
+                  <strong className="text-foreground">Verification video:</strong> Email
+                  confirmation must finish before we can upload your clip. After you confirm,{" "}
+                  <strong className="text-foreground">log in</strong>, then open{" "}
+                  <Link href="/auth/sign-up" className="text-primary underline font-medium">
+                    sign up
+                  </Link>{" "}
+                  again to record your video — or contact us if you need help.
+                </p>
+              </div>
+            ) : (
+              <p className="text-muted-foreground">
+                Once confirmed, we&apos;ll review your verification video and get you set up.
+              </p>
+            )}
+
             <div className="bg-accent/50 rounded-xl p-4">
               <p className="text-sm text-muted-foreground">
                 <strong className="text-foreground">What happens next?</strong>
@@ -45,8 +70,22 @@ export default function SignUpSuccessPage() {
           </CardContent>
         </Card>
       </div>
-      
+
       <FeedbackWidget />
     </div>
+  )
+}
+
+export default function SignUpSuccessPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex flex-col bg-background items-center justify-center px-4">
+          <p className="text-muted-foreground text-sm">Loading…</p>
+        </div>
+      }
+    >
+      <SignUpSuccessInner />
+    </Suspense>
   )
 }
