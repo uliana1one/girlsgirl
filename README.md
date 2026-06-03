@@ -2,6 +2,8 @@
 
 Women-only platform to request paid help and sign up as a provider. Built with **Next.js + Supabase** (frontend) and a **minimal FastAPI admin + webhooks** (backend).
 
+**Roadmap:** layered marketplace evolution (job lifecycle, matching, messaging, payments) is documented in [`docs/PLATFORM_EVOLUTION_PLAN.md`](docs/PLATFORM_EVOLUTION_PLAN.md). Active work ships on branch `platform-evolution-update`.
+
 ## URLs and what each page does
 
 ### Frontend (Next.js)
@@ -114,7 +116,7 @@ accidentally uses a localhost URL baked in from env.
 ```bash
 cd frontend
 pnpm install
-pnpm dev
+pnpm dev   # Node.js 22+ recommended (see frontend/.nvmrc)
 ```
 
 Create `frontend/.env.local` with:
@@ -173,6 +175,25 @@ Create `backend/.env` (or export env vars) with:
 ### 3) Supabase webhooks setup
 
 See `supabase/webhooks/README.md`.
+
+## Testing
+
+CI runs on every push/PR (see `.github/workflows/ci.yml`):
+
+| Area | Command | Notes |
+|------|---------|--------|
+| Backend unit + integration | `cd backend && pytest -q --cov=girlsgirl --cov-fail-under=85` | Uses `FakeGateway` in `backend/tests/_fakes.py` |
+| Backend lint | `ruff check backend` / `mypy backend/src` | |
+| Frontend unit | `cd frontend && pnpm test` | Vitest; requires **Node.js 22+** (`frontend/.nvmrc`) |
+| Frontend E2E | `cd frontend && pnpm test:e2e` | Playwright + Supabase stub; see `frontend/tests/e2e/fixtures/README.md` |
+
+**Frontend env for E2E** (set automatically by Playwright; override only when debugging):
+
+- `NEXT_PUBLIC_SUPABASE_URL` — stub origin (not production)
+- `BACKEND_URL` — webhook recorder or local FastAPI
+- `WEBHOOK_SECRET` — must match backend `WEBHOOK_SECRET` when testing real webhooks
+
+**Production webhook relay** (feedback): frontend host needs `BACKEND_URL`, `WEBHOOK_SECRET`, and `SUPABASE_SERVICE_ROLE_KEY` so `/api/triggers/feedback-notify` can forward to FastAPI.
 
 ## Quick sanity checks (backend)
 
