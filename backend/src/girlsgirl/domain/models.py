@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from girlsgirl.domain.enums import RequestStatus, VerificationStatus
+from girlsgirl.domain.enums import JobStatus, PricingType, VerificationStatus
 
 
 class Profile(BaseModel):
@@ -29,7 +29,21 @@ class Request(BaseModel):
     description: str
     city: str | None = None
     budget: str | None = None
-    status: RequestStatus = RequestStatus.PENDING
+    category_id: UUID | None = None
+    pricing_type: PricingType = PricingType.HOURLY
+    scheduled_starts_at: datetime | None = None
+    scheduled_ends_at: datetime | None = None
+    status: JobStatus = JobStatus.PUBLISHED
+    created_at: datetime | None = None
+
+
+class JobEvent(BaseModel):
+    id: UUID
+    job_id: UUID
+    from_status: JobStatus | None = None
+    to_status: JobStatus
+    actor_id: UUID
+    payload: dict[str, Any] | None = Field(default=None)
     created_at: datetime | None = None
 
 
@@ -57,4 +71,4 @@ class AuditEvent(BaseModel):
     payload: dict[str, Any] | None = Field(default=None)
 
 
-__all__ = ["AuditEvent", "Feedback", "Match", "Profile", "Request"]
+__all__ = ["AuditEvent", "Feedback", "JobEvent", "Match", "Profile", "Request"]

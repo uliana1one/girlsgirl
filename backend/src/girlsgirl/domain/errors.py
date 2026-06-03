@@ -13,4 +13,8 @@ class Forbidden(DomainError):
     pass
 
 
-__all__ = ["DomainError", "Forbidden", "NotFound"]
+class InvalidTransition(DomainError):
+    pass
+
+
+__all__ = ["DomainError", "Forbidden", "InvalidTransition", "NotFound"]
