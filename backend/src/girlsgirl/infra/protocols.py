@@ -3,8 +3,8 @@ from __future__ import annotations
 from typing import Protocol
 from uuid import UUID
 
-from girlsgirl.domain.enums import RequestStatus, VerificationStatus
-from girlsgirl.domain.models import Match, Profile, Request
+from girlsgirl.domain.enums import JobStatus, VerificationStatus
+from girlsgirl.domain.models import JobEvent, Match, Profile, Request
 
 
 class SupabaseGatewayProtocol(Protocol):
@@ -21,6 +21,8 @@ class SupabaseGatewayProtocol(Protocol):
         actor: UUID,
     ) -> None: ...
 
+    def get_request(self, *, request_id: UUID) -> Request | None: ...
+
     def list_open_requests(self) -> list[Request]: ...
 
     def list_verified_providers(self) -> list[Profile]: ...
@@ -30,8 +32,18 @@ class SupabaseGatewayProtocol(Protocol):
     ) -> Match: ...
 
     def set_request_status(
-        self, *, request_id: UUID, status: RequestStatus, actor: UUID
+        self, *, request_id: UUID, status: JobStatus, actor: UUID
     ) -> None: ...
+
+    def create_job_event(
+        self,
+        *,
+        job_id: UUID,
+        from_status: JobStatus | None,
+        to_status: JobStatus,
+        actor_id: UUID,
+        payload: dict | None,
+    ) -> JobEvent: ...
 
     def create_audit_event(
         self, *, actor: UUID, action: str, target_table: str, target_id: UUID, payload: dict | None

@@ -12,6 +12,7 @@ from girlsgirl.infra.protocols import MailerProtocol, SignerProtocol, SupabaseGa
 from girlsgirl.infra.signer import SupabaseSigner
 from girlsgirl.infra.supabase_gateway import SupabaseGateway
 from girlsgirl.services.analytics import AnalyticsService
+from girlsgirl.services.job import JobService
 from girlsgirl.services.matching import MatchService
 from girlsgirl.services.verification import VerificationService
 from girlsgirl.settings import Settings, get_settings
@@ -67,8 +68,15 @@ def verification_service(
     )
 
 
-def match_service(g: SupabaseGatewayProtocol = Depends(gateway)) -> MatchService:
-    return MatchService(gateway=g)
+def job_service(g: SupabaseGatewayProtocol = Depends(gateway)) -> JobService:
+    return JobService(gateway=g)
+
+
+def match_service(
+    g: SupabaseGatewayProtocol = Depends(gateway),
+    jobs: JobService = Depends(job_service),
+) -> MatchService:
+    return MatchService(gateway=g, jobs=jobs)
 
 
 def analytics_service(g: SupabaseGatewayProtocol = Depends(gateway)) -> AnalyticsService:
@@ -99,6 +107,7 @@ __all__ = [
     "analytics_service",
     "current_admin",
     "gateway",
+    "job_service",
     "mailer",
     "match_service",
     "require_webhook_secret",

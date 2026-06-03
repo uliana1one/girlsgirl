@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from uuid import UUID, uuid4
 
-from girlsgirl.domain.enums import VerificationStatus
+from girlsgirl.domain.enums import JobStatus, VerificationStatus
 from girlsgirl.domain.models import Profile, Request
 
 PROFILE_ID = UUID("00000000-0000-0000-0000-0000000000c1")
@@ -18,8 +18,15 @@ def test_queue_renders_pending_and_open_requests(client_factory, fakes) -> None:
         verification_video_path=f"{PROFILE_ID}/v.webm",
         verification_words="apple banana cherry",
     )
-    open_req = Request(id=uuid4(), user_id=USER_ID, title="Need help", description="please")
+    open_req = Request(
+        id=uuid4(),
+        user_id=USER_ID,
+        title="Need help",
+        description="please",
+        status=JobStatus.PUBLISHED,
+    )
     gw.open_requests = [open_req]
+    gw.requests_by_id[open_req.id] = open_req
     gw.verified_providers = [Profile(id=PROVIDER_ID, full_name="Mae", is_provider=True)]
 
     client = client_factory()
@@ -96,8 +103,15 @@ def test_approval_pipeline_queue_then_approve_clears_pending_section(
 
 def test_create_match_endpoint(client_factory, fakes) -> None:  # type: ignore[no-untyped-def]
     gw = fakes["gateway"]
-    open_req = Request(id=uuid4(), user_id=USER_ID, title="t", description="d")
+    open_req = Request(
+        id=uuid4(),
+        user_id=USER_ID,
+        title="t",
+        description="d",
+        status=JobStatus.PUBLISHED,
+    )
     gw.open_requests = [open_req]
+    gw.requests_by_id[open_req.id] = open_req
     client = client_factory()
 
     resp = client.post(

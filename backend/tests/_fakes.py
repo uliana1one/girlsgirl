@@ -7,18 +7,20 @@ from uuid import UUID, uuid4
 
 import jwt
 
-from girlsgirl.domain.enums import RequestStatus, VerificationStatus
-from girlsgirl.domain.models import Match, Profile, Request
+from girlsgirl.domain.enums import JobStatus, VerificationStatus
+from girlsgirl.domain.models import JobEvent, Match, Profile, Request
 
 
 class FakeGateway:
     def __init__(self) -> None:
         self.profiles: dict[UUID, Profile] = {}
         self.open_requests: list[Request] = []
+        self.requests_by_id: dict[UUID, Request] = {}
         self.verified_providers: list[Profile] = []
         self.matches: list[Match] = []
         self.verification_calls: list[dict[str, Any]] = []
         self.set_request_status_calls: list[dict[str, Any]] = []
+        self.job_events: list[JobEvent] = []
         self.audit_events: list[dict[str, Any]] = []
         self.analytics: dict[str, dict[str, int]] = {}
 
@@ -46,6 +48,14 @@ class FakeGateway:
                 update={"verification_status": status}
             )
 
+    def get_request(self, *, request_id: UUID) -> Request | None:
+        if request_id in self.requests_by_id:
+            return self.requests_by_id[request_id]
+        for r in self.open_requests:
+            if r.id == request_id:
+                return r
+        return None
+
     def list_open_requests(self) -> list[Request]:
         return list(self.open_requests)
 
@@ -59,10 +69,39 @@ class FakeGateway:
         self.matches.append(m)
         return m
 
-    def set_request_status(self, *, request_id: UUID, status: RequestStatus, actor: UUID) -> None:
+    def set_request_status(self, *, request_id: UUID, status: JobStatus, actor: UUID) -> None:
         self.set_request_status_calls.append(
             {"request_id": request_id, "status": status, "actor": actor}
         )
+        req = self.get_request(request_id=request_id)
+        if req is not None:
+            updated = req.model_copy(update={"status": status})
+            self.requests_by_id[request_id] = updated
+            self.open_requests = [
+                updated if r.id == request_id else r for r in self.open_requests
+            ]
+            if status != JobStatus.PUBLISHED:
+                self.open_requests = [r for r in self.open_requests if r.id != request_id]
+
+    def create_job_event(
+        self,
+        *,
+        job_id: UUID,
+        from_status: JobStatus | None,
+        to_status: JobStatus,
+        actor_id: UUID,
+        payload: dict | None,
+    ) -> JobEvent:
+        event = JobEvent(
+            id=uuid4(),
+            job_id=job_id,
+            from_status=from_status,
+            to_status=to_status,
+            actor_id=actor_id,
+            payload=payload,
+        )
+        self.job_events.append(event)
+        return event
 
     def create_audit_event(
         self,

@@ -2,14 +2,16 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from girlsgirl.domain.enums import AuditAction, RequestStatus
+from girlsgirl.domain.enums import AuditAction, JobRole, JobStatus
 from girlsgirl.domain.errors import NotFound
 from girlsgirl.infra.protocols import SupabaseGatewayProtocol
+from girlsgirl.services.job import JobService
 
 
 class MatchService:
-    def __init__(self, *, gateway: SupabaseGatewayProtocol):
+    def __init__(self, *, gateway: SupabaseGatewayProtocol, jobs: JobService | None = None):
         self._gateway = gateway
+        self._jobs = jobs or JobService(gateway=gateway)
 
     def list_open_requests(self) -> list:
         return self._gateway.list_open_requests()
@@ -23,8 +25,12 @@ class MatchService:
         match = self._gateway.create_match(
             request_id=request_id, provider_id=provider_id, note=note, actor=actor
         )
-        self._gateway.set_request_status(
-            request_id=request_id, status=RequestStatus.MATCHED, actor=actor
+        self._jobs.transition(
+            request_id=request_id,
+            to_status=JobStatus.MATCHED,
+            actor=actor,
+            role=JobRole.ADMIN,
+            payload={"provider_id": str(provider_id), "match_id": str(match.id)},
         )
         self._gateway.create_audit_event(
             actor=actor,

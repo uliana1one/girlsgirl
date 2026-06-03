@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from starlette.requests import Request
 
-from girlsgirl.domain.errors import Forbidden, NotFound
+from girlsgirl.domain.errors import Forbidden, InvalidTransition, NotFound
 
 
 def register_domain_error_handlers(app: FastAPI) -> None:
@@ -17,6 +17,10 @@ def register_domain_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(Forbidden)
     async def _forbidden(_request: Request, exc: Forbidden) -> JSONResponse:
         return JSONResponse(status_code=403, content={"detail": str(exc)})
+
+    @app.exception_handler(InvalidTransition)
+    async def _invalid_transition(_request: Request, exc: InvalidTransition) -> JSONResponse:
+        return JSONResponse(status_code=400, content={"detail": str(exc)})
 
 
 __all__ = ["register_domain_error_handlers"]

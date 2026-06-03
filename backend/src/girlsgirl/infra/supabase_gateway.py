@@ -6,8 +6,8 @@ from uuid import UUID
 
 from supabase import Client, create_client
 
-from girlsgirl.domain.enums import RequestStatus, VerificationStatus
-from girlsgirl.domain.models import Match, Profile, Request
+from girlsgirl.domain.enums import JobStatus, VerificationStatus
+from girlsgirl.domain.models import JobEvent, Match, Profile, Request
 from girlsgirl.infra.protocols import SupabaseGatewayProtocol
 
 
@@ -57,12 +57,26 @@ class SupabaseGateway(SupabaseGatewayProtocol):
             payload["verification_rejection_reason"] = reason
         self._client().table("profiles").update(payload).eq("id", str(profile_id)).execute()
 
+    def get_request(self, *, request_id: UUID) -> Request | None:
+        res = (
+            self._client()
+            .table("requests")
+            .select("*")
+            .eq("id", str(request_id))
+            .limit(1)  # type: ignore[attr-defined]
+            .execute()
+        )
+        rows = res.data or []
+        if not rows:
+            return None
+        return Request.model_validate(rows[0])
+
     def list_open_requests(self) -> list[Request]:
         res = (
             self._client()
             .table("requests")
             .select("*")
-            .eq("status", RequestStatus.PENDING.value)
+            .eq("status", JobStatus.PUBLISHED.value)
             .order("created_at", desc=True)
             .execute()
         )
@@ -101,7 +115,8 @@ class SupabaseGateway(SupabaseGatewayProtocol):
             raise RuntimeError("match insert returned no rows")
         return Match.model_validate(rows[0])
 
-    def set_request_status(self, *, request_id: UUID, status: RequestStatus, actor: UUID) -> None:
+    def set_request_status(self, *, request_id: UUID, status: JobStatus, actor: UUID) -> None:
+        _ = actor  # actor recorded in job_events via create_job_event
         (
             self._client()
             .table("requests")
@@ -109,6 +124,35 @@ class SupabaseGateway(SupabaseGatewayProtocol):
             .eq("id", str(request_id))
             .execute()
         )
+
+    def create_job_event(
+        self,
+        *,
+        job_id: UUID,
+        from_status: JobStatus | None,
+        to_status: JobStatus,
+        actor_id: UUID,
+        payload: dict | None,
+    ) -> JobEvent:
+        row: dict[str, Any] = {
+            "job_id": str(job_id),
+            "from_status": from_status.value if from_status is not None else None,
+            "to_status": to_status.value,
+            "actor_id": str(actor_id),
+            "payload": payload,
+        }
+        res = (
+            self._client()
+            .table("job_events")
+            .insert(row)
+            .select("*")
+            .limit(1)  # type: ignore[attr-defined]
+            .execute()
+        )
+        rows = res.data or []
+        if not rows:
+            raise RuntimeError("job_events insert returned no rows")
+        return JobEvent.model_validate(rows[0])
 
     def create_audit_event(
         self, *, actor: UUID, action: str, target_table: str, target_id: UUID, payload: dict | None
