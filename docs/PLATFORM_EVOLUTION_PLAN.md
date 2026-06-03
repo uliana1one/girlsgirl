@@ -255,7 +255,9 @@ flowchart LR
 
 ---
 
-### Layer 0 — Baseline (document only; no net-new product code)
+### Layer 0 — Baseline (document only; no net-new product code) ✅
+
+Shipped on `platform-evolution-update`: frontend CI job, E2E fixture README, Node 22+ requirement, README testing section.
 
 **Goal:** Freeze contracts tests rely on.
 
@@ -277,7 +279,9 @@ flowchart LR
 
 ---
 
-### Layer 1 — Job domain & lifecycle (data + domain only)
+### Layer 1 — Job domain & lifecycle (data + domain only) ✅
+
+Shipped on `platform-evolution-update`: migration `0012_job_lifecycle.sql`, `JobStatus` / `can_transition`, `JobService`, `job_events`, admin match via transitions, dashboard status labels.
 
 **Goal:** Replace implicit “request + match” with an explicit **job state machine** without changing UX much yet.
 

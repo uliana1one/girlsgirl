@@ -21,6 +21,7 @@ import {
   REQUEST_COMPLETE,
   REQUEST_START,
 } from "@/lib/analytics-events"
+import { isOpenJobStatus, jobStatusLabel, JOB_STATUS } from "@/lib/job-status"
 
 interface Profile {
   id: string
@@ -165,17 +166,23 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
   }
 
   const getStatusBadge = (status: string) => {
+    const label = jobStatusLabel(status)
     switch (status) {
-      case "pending":
-        return <Badge variant="secondary"><Clock className="h-3 w-3 mr-1" /> Pending</Badge>
-      case "matched":
-        return <Badge className="bg-primary"><Sparkles className="h-3 w-3 mr-1" /> Matched</Badge>
-      case "completed":
-        return <Badge variant="outline" className="border-green-500 text-green-600"><CheckCircle className="h-3 w-3 mr-1" /> Completed</Badge>
-      case "cancelled":
-        return <Badge variant="destructive"><XCircle className="h-3 w-3 mr-1" /> Cancelled</Badge>
+      case JOB_STATUS.PUBLISHED:
+      case JOB_STATUS.LEGACY_PENDING:
+      case JOB_STATUS.DRAFT:
+        return <Badge variant="secondary"><Clock className="h-3 w-3 mr-1" /> {label}</Badge>
+      case JOB_STATUS.MATCHED:
+        return <Badge className="bg-primary"><Sparkles className="h-3 w-3 mr-1" /> {label}</Badge>
+      case JOB_STATUS.SCHEDULED:
+      case JOB_STATUS.IN_PROGRESS:
+        return <Badge variant="outline" className="border-primary/50 text-primary">{label}</Badge>
+      case JOB_STATUS.COMPLETED:
+        return <Badge variant="outline" className="border-green-500 text-green-600"><CheckCircle className="h-3 w-3 mr-1" /> {label}</Badge>
+      case JOB_STATUS.CANCELLED:
+        return <Badge variant="destructive"><XCircle className="h-3 w-3 mr-1" /> {label}</Badge>
       default:
-        return <Badge variant="outline">{status}</Badge>
+        return <Badge variant="outline">{label}</Badge>
     }
   }
 
@@ -296,9 +303,9 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
                   </div>
                   <div className="text-center p-4 bg-accent/50 rounded-xl">
                     <p className="text-3xl font-bold text-primary">
-                      {localRequests.filter(r => r.status === "pending").length}
+                      {localRequests.filter(r => isOpenJobStatus(r.status)).length}
                     </p>
-                    <p className="text-sm text-muted-foreground">Pending</p>
+                    <p className="text-sm text-muted-foreground">Open</p>
                   </div>
                 </div>
               </CardContent>

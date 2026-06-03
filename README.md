@@ -74,7 +74,9 @@ The app records lightweight, privacy-respecting analytics events into Supabase (
 SQL migrations are in `supabase/migrations/`:
 
 - `profiles`: user profile + verification/provider flags
-- `requests`: requests created by users
+- `requests`: jobs/requests created by users (lifecycle statuses: `draft`, `published`, `matched`, …)
+- `job_events`: append-only status transition audit per request
+- `service_categories`: taxonomy for requests (seeded in migration `0012_job_lifecycle.sql`)
 - `matches`: manual matches you create
 - `feedback`: lightweight feedback messages
 - `admin_audit`: audit trail for admin actions
