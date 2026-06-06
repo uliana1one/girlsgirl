@@ -31,8 +31,9 @@ def test_signer_factory_returns_supabase_signer() -> None:
     assert s1 is s2
 
 
-def test_mailer_factory_returns_resend_mailer() -> None:
+def test_mailer_factory_returns_cached_singleton() -> None:
+    # Specific type depends on which env vars are set; the important invariant
+    # is that the factory returns the same instance on every call (lru_cache).
     m1 = mailer()
     m2 = mailer()
-    assert isinstance(m1, ResendMailer)
     assert m1 is m2

@@ -73,10 +73,17 @@ def job_service(g: SupabaseGatewayProtocol = Depends(gateway)) -> JobService:
 
 
 def match_service(
+    s: Settings = Depends(settings),
     g: SupabaseGatewayProtocol = Depends(gateway),
     jobs: JobService = Depends(job_service),
+    m: MailerProtocol = Depends(mailer),
 ) -> MatchService:
-    return MatchService(gateway=g, jobs=jobs)
+    return MatchService(
+        gateway=g,
+        jobs=jobs,
+        mailer=m,
+        frontend_url=str(s.frontend_url).rstrip("/") if s.frontend_url else "",
+    )
 
 
 def analytics_service(g: SupabaseGatewayProtocol = Depends(gateway)) -> AnalyticsService:

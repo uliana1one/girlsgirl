@@ -3,7 +3,7 @@ from __future__ import annotations
 from uuid import UUID, uuid4
 
 import pytest
-from _fakes import FakeGateway
+from _fakes import FakeGateway, FakeMailer
 
 from girlsgirl.domain.enums import AuditAction, JobStatus
 from girlsgirl.domain.errors import NotFound
@@ -70,3 +70,53 @@ def test_ensure_request_exists_raises_for_unknown_request() -> None:
     svc = MatchService(gateway=FakeGateway())
     with pytest.raises(NotFound):
         svc.ensure_request_exists(request_id=uuid4())
+
+
+def test_create_match_sends_provider_email() -> None:
+    gw = FakeGateway()
+    mailer = FakeMailer()
+    req = _request()
+    provider = Profile(id=PROVIDER_ID, full_name="Sara Chen", is_provider=True)
+    gw.open_requests = [req]
+    gw.requests_by_id[req.id] = req
+    gw.profiles[PROVIDER_ID] = provider
+    gw.provider_emails[PROVIDER_ID] = "sara@example.com"
+
+    svc = MatchService(gateway=gw, mailer=mailer, frontend_url="https://app.example.com")
+    svc.create_match(request_id=req.id, provider_id=PROVIDER_ID, note=None, actor=ADMIN_ID)
+
+    assert len(mailer.sent) == 1
+    sent = mailer.sent[0]
+    assert sent["to"] == "sara@example.com"
+    assert "Help me" in sent["subject"]
+    assert "Sara Chen" in sent["html"]
+    assert "https://app.example.com" in sent["html"]
+
+
+def test_create_match_no_email_when_no_mailer() -> None:
+    gw = FakeGateway()
+    req = _request()
+    gw.open_requests = [req]
+    gw.requests_by_id[req.id] = req
+
+    # no mailer injected → should still complete without error
+    svc = MatchService(gateway=gw)
+    svc.create_match(request_id=req.id, provider_id=PROVIDER_ID, note=None, actor=ADMIN_ID)
+    assert len(gw.matches) == 1
+
+
+def test_create_match_skips_email_when_provider_email_missing() -> None:
+    gw = FakeGateway()
+    mailer = FakeMailer()
+    req = _request()
+    gw.open_requests = [req]
+    gw.requests_by_id[req.id] = req
+    gw.profiles[PROVIDER_ID] = Profile(id=PROVIDER_ID, is_provider=True)
+    # provider_emails left empty → get_provider_email returns None
+
+    svc = MatchService(gateway=gw, mailer=mailer)
+    svc.create_match(request_id=req.id, provider_id=PROVIDER_ID, note=None, actor=ADMIN_ID)
+
+    # match still created; no email sent
+    assert len(gw.matches) == 1
+    assert len(mailer.sent) == 0

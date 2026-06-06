@@ -6,7 +6,10 @@ and copy/links live in one place.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from girlsgirl.domain.models import Profile, Request
 
 
 def _esc(value: str) -> str:
@@ -106,6 +109,45 @@ def build_verification_email(
     return (f"Verification submitted: {full_name}", "".join(parts))
 
 
+def build_match_email(
+    provider: "Profile",
+    request: "Request",
+    *,
+    dashboard_url: str = "",
+) -> tuple[str, str]:
+    """Email sent to the matched provider when admin creates a match."""
+    name = (provider.full_name or "").strip() or "there"
+    title = (request.title or "").strip() or "a new job"
+    desc = (request.description or "").strip()
+    city = (request.city or "").strip()
+    budget = (request.budget or "").strip()
+
+    parts = [
+        f"<p>Hi {_esc(name)},</p>",
+        f"<p>Great news — you've been matched to a new job: "
+        f"<strong>{_esc(title)}</strong></p>",
+    ]
+    if desc:
+        parts.append(f"<p>{_esc(desc)}</p>")
+    if city:
+        parts.append(f"<p><strong>Location:</strong> {_esc(city)}</p>")
+    if budget:
+        parts.append(f"<p><strong>Budget:</strong> {_esc(budget)}</p>")
+
+    if dashboard_url:
+        parts.append(
+            f'<p><a href="{_esc(dashboard_url)}">Log in to your dashboard</a> '
+            "to see full details and mark the job as started when you begin.</p>"
+        )
+    else:
+        parts.append(
+            "<p>Log in to your dashboard to see full details and mark the job as "
+            "started when you begin.</p>"
+        )
+
+    return (f"New job match: {title}", "".join(parts))
+
+
 def build_provider_email(record: dict[str, Any]) -> tuple[str, str]:
     full_name = (record.get("full_name") or "").strip() or "(no name on file)"
     skills = (record.get("provider_skills") or "").strip()
@@ -124,6 +166,7 @@ def build_provider_email(record: dict[str, Any]) -> tuple[str, str]:
 
 __all__ = [
     "build_feedback_email",
+    "build_match_email",
     "build_new_account_email",
     "build_provider_email",
     "build_request_email",

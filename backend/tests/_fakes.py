@@ -14,6 +14,7 @@ from girlsgirl.domain.models import JobEvent, Match, Profile, Request
 class FakeGateway:
     def __init__(self) -> None:
         self.profiles: dict[UUID, Profile] = {}
+        self.provider_emails: dict[UUID, str] = {}
         self.open_requests: list[Request] = []
         self.requests_by_id: dict[UUID, Request] = {}
         self.verified_providers: list[Profile] = []
@@ -26,6 +27,9 @@ class FakeGateway:
 
     def get_profile(self, profile_id: UUID) -> Profile | None:
         return self.profiles.get(profile_id)
+
+    def get_provider_email(self, provider_id: UUID) -> str | None:
+        return self.provider_emails.get(provider_id)
 
     def list_pending_verifications(self) -> list[Profile]:
         return [

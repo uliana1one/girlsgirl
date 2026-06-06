@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from girlsgirl.domain.models import Profile, Request
 from girlsgirl.services.notifications import (
     build_feedback_email,
+    build_match_email,
     build_new_account_email,
     build_provider_email,
     build_request_email,
@@ -122,6 +124,38 @@ def test_new_account_email_includes_core_fields() -> None:
     assert "00000000-0000-0000-0000-0000000000aa" in html
     assert "pending" in html
     assert "2026-01-01" in html
+
+
+def test_match_email_includes_job_details() -> None:
+    from uuid import uuid4
+
+    provider = Profile(id=uuid4(), full_name="Sara Chen", is_provider=True)
+    request = Request(
+        id=uuid4(),
+        user_id=uuid4(),
+        title="Deep clean my flat",
+        description="3-bed, needs hoovering and kitchen scrub.",
+        city="London",
+        budget="£80",
+    )
+    subject, html = build_match_email(provider, request, dashboard_url="https://app.example.com")
+    assert subject == "New job match: Deep clean my flat"
+    assert "Sara Chen" in html
+    assert "Deep clean my flat" in html
+    assert "3-bed" in html
+    assert "London" in html
+    assert "£80" in html
+    assert "https://app.example.com" in html
+
+
+def test_match_email_graceful_without_optional_fields() -> None:
+    from uuid import uuid4
+
+    provider = Profile(id=uuid4())
+    request = Request(id=uuid4(), user_id=uuid4(), title="Help needed", description="")
+    subject, html = build_match_email(provider, request)
+    assert "Help needed" in subject
+    assert "there" in html  # fallback greeting when no full_name
 
 
 def test_new_account_email_no_name_uses_id_prefix_in_subject() -> None:

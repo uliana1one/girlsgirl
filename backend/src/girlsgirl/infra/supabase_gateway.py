@@ -33,6 +33,13 @@ class SupabaseGateway(SupabaseGatewayProtocol):
             return None
         return Profile.model_validate(rows[0])
 
+    def get_provider_email(self, provider_id: UUID) -> str | None:
+        try:
+            resp = self._client().auth.admin.get_user_by_id(str(provider_id))
+            return (resp.user.email or "").strip() or None
+        except Exception:
+            return None
+
     def list_pending_verifications(self) -> list[Profile]:
         res = (
             self._client()
