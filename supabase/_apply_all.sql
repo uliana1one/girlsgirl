@@ -74,6 +74,16 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure public.handle_new_user();
 
+-- Column guards: CREATE TABLE IF NOT EXISTS skips when the table already exists,
+-- so we explicitly add any columns that may be absent on existing instances.
+alter table public.profiles add column if not exists is_provider boolean not null default false;
+alter table public.profiles add column if not exists is_admin boolean not null default false;
+alter table public.profiles add column if not exists provider_skills text;
+alter table public.profiles add column if not exists provider_description text;
+alter table public.profiles add column if not exists verification_video_path text;
+alter table public.profiles add column if not exists verification_words text;
+alter table public.profiles add column if not exists verification_rejection_reason text;
+
 -- 0002_rls.sql
 -- Row Level Security + defense-in-depth triggers.
 
@@ -398,3 +408,202 @@ $$;
 -- 0011_request_city_provider_city.sql
 alter table public.requests add column if not exists city text;
 alter table public.profiles add column if not exists provider_city text;
+
+-- 0012_job_lifecycle.sql
+-- Layer 1: job lifecycle on requests + audit trail in job_events.
+
+create table if not exists public.service_categories (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  name text not null,
+  created_at timestamptz not null default now()
+);
+
+insert into public.service_categories (slug, name)
+values
+  ('general', 'General help'),
+  ('cleaning', 'Cleaning'),
+  ('moving', 'Moving & lifting'),
+  ('errands', 'Errands'),
+  ('professional', 'Professional services')
+on conflict (slug) do nothing;
+
+alter table public.requests
+  add column if not exists category_id uuid references public.service_categories(id),
+  add column if not exists pricing_type text not null default 'hourly'
+    check (pricing_type in ('hourly', 'fixed')),
+  add column if not exists scheduled_starts_at timestamptz,
+  add column if not exists scheduled_ends_at timestamptz;
+
+-- Migrate legacy status before replacing the check constraint.
+update public.requests set status = 'published' where status = 'pending';
+
+alter table public.requests drop constraint if exists requests_status_check;
+
+alter table public.requests
+  alter column status set default 'published';
+
+alter table public.requests add constraint requests_status_check check (
+  status in (
+    'draft',
+    'published',
+    'matched',
+    'scheduled',
+    'in_progress',
+    'completed',
+    'cancelled'
+  )
+);
+
+create table if not exists public.job_events (
+  id uuid primary key default gen_random_uuid(),
+  job_id uuid not null references public.requests(id) on delete cascade,
+  from_status text,
+  to_status text not null,
+  actor_id uuid not null references auth.users(id) on delete restrict,
+  payload jsonb,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists job_events_job_id_created_at_idx
+  on public.job_events (job_id, created_at desc);
+
+alter table public.job_events enable row level security;
+
+drop policy if exists job_events_select on public.job_events;
+create policy job_events_select on public.job_events
+  for select
+  using (
+    public.is_admin()
+    or exists (
+      select 1 from public.requests r
+      where r.id = job_id and r.user_id = auth.uid()
+    )
+    or exists (
+      select 1 from public.matches m
+      where m.request_id = job_id and m.provider_id = auth.uid()
+    )
+  );
+
+drop policy if exists job_events_insert_service on public.job_events;
+create policy job_events_insert_service on public.job_events
+  for insert
+  with check (public.is_admin());
+
+-- Providers matched to a job can read the request.
+drop policy if exists requests_select on public.requests;
+create policy requests_select on public.requests
+  for select
+  using (
+    user_id = auth.uid()
+    or public.is_admin()
+    or exists (
+      select 1
+      from public.matches m
+      where m.request_id = requests.id and m.provider_id = auth.uid()
+    )
+  );
+
+-- Clients may set status to cancelled (transition rules enforced in JobService).
+drop policy if exists requests_update_self on public.requests;
+create policy requests_update_self on public.requests
+  for update
+  using (user_id = auth.uid() or public.is_admin())
+  with check (
+    public.is_admin()
+    or (user_id = auth.uid() and status = 'cancelled')
+  );
+
+-- 0013_terms_accepted.sql
+-- Layer 1.5: track when a user accepted the Terms & Conditions.
+
+alter table public.profiles
+  add column if not exists terms_accepted_at timestamptz;
+
+drop policy if exists profiles_update_terms on public.profiles;
+create policy profiles_update_terms on public.profiles
+  for update
+  using (id = auth.uid())
+  with check (id = auth.uid());
+
+-- 0014_transition_job_rpc.sql
+-- Layer 2a: Supabase RPC for job status transitions.
+
+create or replace function public.transition_job(
+  p_job_id    uuid,
+  p_to_status text
+)
+returns json
+language plpgsql
+security definer
+as $$
+declare
+  v_actor_id  uuid;
+  v_status    text;
+  v_user_id   uuid;
+  v_role      text;
+  v_allowed   boolean := false;
+begin
+  v_actor_id := auth.uid();
+
+  if v_actor_id is null then
+    raise exception 'not authenticated';
+  end if;
+
+  select status, user_id
+    into v_status, v_user_id
+    from public.requests
+   where id = p_job_id;
+
+  if not found then
+    raise exception 'request not found';
+  end if;
+
+  if public.is_admin() then
+    v_role := 'admin';
+  elsif v_user_id = v_actor_id then
+    v_role := 'client';
+  elsif exists (
+    select 1 from public.matches m
+     where m.request_id = p_job_id
+       and m.provider_id = v_actor_id
+  ) then
+    v_role := 'provider';
+  else
+    raise exception 'not authorized';
+  end if;
+
+  v_allowed := case
+    when v_status = 'matched'     and p_to_status = 'in_progress' and v_role in ('provider','admin')          then true
+    when v_status = 'in_progress' and p_to_status = 'completed'   and v_role in ('client','provider','admin') then true
+    when v_status = 'matched'     and p_to_status = 'cancelled'   and v_role in ('client','admin')            then true
+    when v_status = 'scheduled'   and p_to_status = 'in_progress' and v_role in ('provider','admin')          then true
+    else false
+  end;
+
+  if not v_allowed then
+    raise exception 'invalid transition from % to % as %',
+      v_status, p_to_status, v_role;
+  end if;
+
+  update public.requests set status = p_to_status where id = p_job_id;
+
+  insert into public.job_events (job_id, from_status, to_status, actor_id)
+  values (p_job_id, v_status, p_to_status, v_actor_id);
+
+  return json_build_object(
+    'job_id',      p_job_id,
+    'from_status', v_status,
+    'to_status',   p_to_status,
+    'role',        v_role
+  );
+end;
+$$;
+
+grant execute on function public.transition_job(uuid, text) to authenticated;
+
+-- 0015_request_photos.sql
+-- Layer 2a: store photo storage paths on requests.
+
+alter table public.requests
+  add column if not exists photos jsonb not null default '[]'::jsonb;
