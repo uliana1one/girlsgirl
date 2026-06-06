@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { ArrowRight } from "lucide-react"
 
 const MIN_CHARS = 20
+const MAX_CHARS = 2000
 
 interface DescriptionStepProps {
   initialValue: string
@@ -22,17 +23,25 @@ export function DescriptionStep({ initialValue, onNext }: DescriptionStepProps) 
     textareaRef.current?.focus()
   }, [])
 
-  const remaining = MIN_CHARS - value.length
-  const isValid = value.trim().length >= MIN_CHARS
+  const trimmed = value.trim()
+  const charCount = value.length
+  const tooShort = trimmed.length < MIN_CHARS
+  const tooLong = charCount > MAX_CHARS
+  const isValid = !tooShort && !tooLong
+
   const error = touched && !isValid
-    ? `Please add at least ${remaining > 0 ? remaining : 0} more character${remaining !== 1 ? "s" : ""}.`
+    ? tooShort
+      ? `Please add at least ${MIN_CHARS - trimmed.length} more character${MIN_CHARS - trimmed.length !== 1 ? "s" : ""}.`
+      : `Description must be ${MAX_CHARS} characters or fewer (${charCount - MAX_CHARS} over).`
     : null
 
   const handleNext = () => {
     setTouched(true)
     if (!isValid) return
-    onNext(value.trim())
+    onNext(trimmed)
   }
+
+  const nearLimit = charCount > MAX_CHARS * 0.9
 
   return (
     <div className="space-y-6" aria-labelledby="description-heading">
@@ -63,9 +72,21 @@ export function DescriptionStep({ initialValue, onNext }: DescriptionStepProps) 
           aria-describedby={error ? "description-error" : "description-hint"}
           aria-invalid={!!error}
         />
-        <div id="description-hint" className="flex justify-between text-xs text-muted-foreground">
-          <span>{value.length} character{value.length !== 1 ? "s" : ""}</span>
-          {!isValid && <span>{MIN_CHARS - value.length} more needed</span>}
+        <div
+          id="description-hint"
+          className="flex justify-between text-xs text-muted-foreground"
+        >
+          <span>{charCount} / {MAX_CHARS}</span>
+          {tooShort && (
+            <span className={touched ? "text-destructive" : ""}>
+              {MIN_CHARS - trimmed.length} more needed
+            </span>
+          )}
+          {nearLimit && !tooShort && (
+            <span className={tooLong ? "text-destructive font-medium" : "text-amber-600"}>
+              {MAX_CHARS - charCount} remaining
+            </span>
+          )}
         </div>
         {error && (
           <p

@@ -2,22 +2,50 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { ArrowRight } from "lucide-react"
+import {
+  ArrowRight,
+  Briefcase,
+  Droplets,
+  Hammer,
+  HandshakeIcon,
+  Key,
+  Layers,
+  Leaf,
+  Package,
+  Paintbrush,
+  ShoppingBag,
+  Sparkles,
+  Thermometer,
+  Triangle,
+  Wrench,
+  Zap,
+} from "lucide-react"
 import { cn } from "@/lib/utils"
+import type { LucideIcon } from "lucide-react"
 
 interface ServiceCategory {
   slug: string
   name: string
-  icon: string
+  Icon: LucideIcon
 }
 
-// Kept in sync with service_categories seed data in migration 0012
+// Kept in sync with service_categories seed data (migrations 0012 + 0016)
 const CATEGORIES: ServiceCategory[] = [
-  { slug: "general",      name: "General help",          icon: "🤝" },
-  { slug: "cleaning",     name: "Cleaning",              icon: "🧹" },
-  { slug: "moving",       name: "Moving & lifting",      icon: "📦" },
-  { slug: "errands",      name: "Errands",               icon: "🛍️" },
-  { slug: "professional", name: "Professional services", icon: "💼" },
+  { slug: "general",        name: "General help",          Icon: HandshakeIcon },
+  { slug: "cleaning",       name: "Cleaning",              Icon: Sparkles },
+  { slug: "moving",         name: "Moving & lifting",      Icon: Package },
+  { slug: "errands",        name: "Errands",               Icon: ShoppingBag },
+  { slug: "professional",   name: "Professional services", Icon: Briefcase },
+  { slug: "plumbing",       name: "Plumbing",              Icon: Droplets },
+  { slug: "carpentry",      name: "Carpentry & woodwork",  Icon: Hammer },
+  { slug: "electrical",     name: "Electrical",            Icon: Zap },
+  { slug: "painting",       name: "Painting & decorating", Icon: Paintbrush },
+  { slug: "landscaping",    name: "Landscaping & gardening", Icon: Leaf },
+  { slug: "tiling-flooring", name: "Tiling & flooring",   Icon: Layers },
+  { slug: "heating-hvac",   name: "Heating & HVAC",        Icon: Thermometer },
+  { slug: "roofing",        name: "Roofing",               Icon: Triangle },
+  { slug: "locksmith",      name: "Locksmith",             Icon: Key },
+  { slug: "appliance-repair", name: "Appliance repair",   Icon: Wrench },
 ]
 
 interface JobTypeStepProps {
@@ -64,7 +92,7 @@ export function JobTypeStep({ initialValue, onNext }: JobTypeStepProps) {
         role="radiogroup"
         aria-labelledby="job-type-heading"
         aria-required="true"
-        className="grid grid-cols-2 sm:grid-cols-3 gap-3"
+        className="grid grid-cols-2 sm:grid-cols-3 gap-2"
       >
         {CATEGORIES.map((cat) => {
           const isSelected = selected === cat.slug
@@ -75,15 +103,15 @@ export function JobTypeStep({ initialValue, onNext }: JobTypeStepProps) {
               aria-checked={isSelected}
               onClick={() => { setSelected(cat.slug); setTouched(true) }}
               className={cn(
-                "flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-colors cursor-pointer",
+                "flex flex-col items-center gap-2 p-3 rounded-xl border-2 transition-colors cursor-pointer",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 isSelected
                   ? "border-primary bg-primary/5 text-primary"
                   : "border-border hover:border-primary/40 text-foreground",
               )}
             >
-              <span className="text-3xl" aria-hidden="true">{cat.icon}</span>
-              <span className="text-sm font-medium text-center">{cat.name}</span>
+              <cat.Icon className="h-5 w-5" aria-hidden="true" />
+              <span className="text-xs font-medium text-center leading-tight">{cat.name}</span>
             </button>
           )
         })}

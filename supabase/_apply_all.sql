@@ -607,3 +607,34 @@ grant execute on function public.transition_job(uuid, text) to authenticated;
 
 alter table public.requests
   add column if not exists photos jsonb not null default '[]'::jsonb;
+
+-- 0016_storage_own_read.sql
+-- Allow authenticated users to SELECT storage objects they own.
+drop policy if exists verifications_select_own on storage.objects;
+create policy verifications_select_own on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'verifications'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+-- 0017_trade_categories.sql
+-- Expand the service categories to 15 trades-focused entries.
+insert into public.service_categories (slug, name)
+values
+  ('general',          'General help'),
+  ('cleaning',         'Cleaning'),
+  ('moving',           'Moving & lifting'),
+  ('errands',          'Errands'),
+  ('professional',     'Professional services'),
+  ('plumbing',         'Plumbing'),
+  ('carpentry',        'Carpentry & woodwork'),
+  ('electrical',       'Electrical'),
+  ('painting',         'Painting & decorating'),
+  ('landscaping',      'Landscaping & gardening'),
+  ('tiling-flooring',  'Tiling & flooring'),
+  ('heating-hvac',     'Heating & HVAC'),
+  ('roofing',          'Roofing'),
+  ('locksmith',        'Locksmith'),
+  ('appliance-repair', 'Appliance repair')
+on conflict (slug) do update set name = excluded.name;

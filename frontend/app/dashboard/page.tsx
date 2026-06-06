@@ -2,7 +2,7 @@ import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { Navbar } from "@/components/navbar"
 import { FeedbackWidget } from "@/components/feedback-widget"
-import { DashboardContent } from "@/components/dashboard-content"
+import { DashboardContent, type MatchedJob, type ClientMatch } from "@/components/dashboard-content"
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -20,7 +20,7 @@ export default async function DashboardPage() {
 
   const { data: requests } = await supabase
     .from("requests")
-    .select("id, title, description, city, budget, status, created_at, category_id")
+    .select("id, title, description, city, budget, status, created_at, photos")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
 
@@ -43,22 +43,24 @@ export default async function DashboardPage() {
         .order("created_at", { ascending: false })
     : { data: null }
 
-  // Clients: for each matched/in_progress/completed request, fetch the assigned provider
-  const { data: clientMatches } = await supabase
-    .from("matches")
-    .select(`
-      request_id,
-      profiles!matches_provider_id_fkey (
-        full_name,
-        provider_skills
-      )
-    `)
-    .in(
-      "request_id",
-      (requests ?? [])
-        .filter(r => ["matched", "scheduled", "in_progress", "completed"].includes(r.status))
-        .map(r => r.id),
-    )
+  // Clients: for each matched/in_progress/completed request, fetch the assigned provider.
+  // Guard against empty .in() array which generates invalid SQL.
+  const matchableRequestIds = (requests ?? [])
+    .filter(r => ["matched", "scheduled", "in_progress", "completed"].includes(r.status))
+    .map(r => r.id)
+
+  const { data: clientMatches } = matchableRequestIds.length > 0
+    ? await supabase
+        .from("matches")
+        .select(`
+          request_id,
+          profiles!matches_provider_id_fkey (
+            full_name,
+            provider_skills
+          )
+        `)
+        .in("request_id", matchableRequestIds)
+    : { data: [] }
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -69,8 +71,8 @@ export default async function DashboardPage() {
           user={user}
           profile={profile}
           requests={requests || []}
-          matchedJobs={matchedJobs || []}
-          clientMatches={clientMatches || []}
+          matchedJobs={(matchedJobs || []) as unknown as MatchedJob[]}
+          clientMatches={(clientMatches || []) as unknown as ClientMatch[]}
         />
       </main>
 

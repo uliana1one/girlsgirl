@@ -12,11 +12,14 @@ interface LocationStepProps {
   onNext: (location: JobLocation) => void
 }
 
-function isValidLocation(value: string): boolean {
+const MIN_CHARS = 2
+const MAX_CHARS = 100
+
+function getLocationError(value: string): string | null {
   const trimmed = value.trim()
-  if (trimmed.length < 2) return false
-  // Accept a US zip code (5 digits) or any city string of 2+ chars
-  return true
+  if (trimmed.length < MIN_CHARS) return `Please enter a city or zip code (at least ${MIN_CHARS} characters).`
+  if (trimmed.length > MAX_CHARS) return `City or zip code must be ${MAX_CHARS} characters or fewer.`
+  return null
 }
 
 export function LocationStep({ initialValue, onNext }: LocationStepProps) {
@@ -28,13 +31,12 @@ export function LocationStep({ initialValue, onNext }: LocationStepProps) {
     inputRef.current?.focus()
   }, [])
 
-  const error = touched && !isValidLocation(value)
-    ? "Please enter a city or zip code (at least 2 characters)."
-    : null
+  const validationError = getLocationError(value)
+  const error = touched ? validationError : null
 
   const handleNext = () => {
     setTouched(true)
-    if (!isValidLocation(value)) return
+    if (validationError) return
     const trimmed = value.trim()
     const isZip = /^\d{5}$/.test(trimmed)
     onNext(isZip ? { city: trimmed, zipCode: trimmed } : { city: trimmed })
@@ -62,9 +64,10 @@ export function LocationStep({ initialValue, onNext }: LocationStepProps) {
           ref={inputRef}
           placeholder="e.g., San Francisco or 94102"
           value={value}
-          onChange={(e) => setValue(e.target.value)}
+          onChange={(e) => setValue(e.target.value.slice(0, MAX_CHARS + 1))}
           onBlur={() => setTouched(true)}
           onKeyDown={handleKeyDown}
+          maxLength={MAX_CHARS + 1}
           aria-describedby={error ? "location-error" : undefined}
           aria-invalid={!!error}
         />

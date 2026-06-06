@@ -34,6 +34,7 @@ interface Request {
   budget: string | null
   status: string
   created_at: string
+  photos?: string[] | null
 }
 
 interface JobRequestFlowControllerProps {
@@ -51,7 +52,8 @@ async function uploadPhotos(
   const paths: string[] = []
   for (const file of photos) {
     const ext = file.name.split(".").pop() ?? "jpg"
-    const path = `requests/${requestId}/${Date.now()}.${ext}`
+    // Path must start with userId/ so it matches the storage INSERT policy
+    const path = `${userId}/requests/${requestId}/${Date.now()}.${ext}`
     const { error } = await supabase.storage
       .from("verifications")
       .upload(path, file, { upsert: false })
@@ -128,7 +130,7 @@ export function JobRequestFlowController({
           description: state.description,
           city: state.location?.city ?? null,
         })
-        .select("id, title, description, city, budget, status, created_at")
+        .select("id, title, description, city, budget, status, created_at, photos")
         .single()
 
       if (insertError || !newRequest) {

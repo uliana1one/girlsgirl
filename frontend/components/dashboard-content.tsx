@@ -16,6 +16,7 @@ import { User } from "@supabase/supabase-js"
 import {
   Plus, Clock, CheckCircle, AlertCircle, Briefcase, FileText,
   Loader2, Shield, Sparkles, XCircle, PlayCircle, UserCheck,
+  MapPin, DollarSign,
 } from "lucide-react"
 import { track } from "@/lib/analytics"
 import {
@@ -46,7 +47,7 @@ interface Request {
   budget: string | null
   status: string
   created_at: string
-  category_id?: string | null
+  photos?: string[] | null
 }
 
 interface MatchedJobClient {
@@ -118,6 +119,40 @@ function getStatusBadge(status: string) {
     default:
       return <Badge variant="outline">{label}</Badge>
   }
+}
+
+// ─── Request photos ───────────────────────────────────────────────────────────
+
+function RequestPhotos({ paths }: { paths: string[] }) {
+  const [urls, setUrls] = useState<string[]>([])
+
+  useEffect(() => {
+    if (paths.length === 0) return
+    const supabase = createClient()
+    Promise.all(
+      paths.map(path =>
+        supabase.storage.from("verifications").createSignedUrl(path, 3600)
+          .then(({ data }) => data?.signedUrl ?? null)
+      )
+    ).then(results => setUrls(results.filter((u): u is string => Boolean(u))))
+  }, [paths])
+
+  if (urls.length === 0) return null
+
+  return (
+    <div className="flex flex-wrap gap-2 mt-3">
+      {urls.map((url, i) => (
+        <a key={i} href={url} target="_blank" rel="noopener noreferrer" className="shrink-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={url}
+            alt={`Photo ${i + 1}`}
+            className="h-20 w-20 object-cover rounded-lg border border-border hover:opacity-90 transition-opacity"
+          />
+        </a>
+      ))}
+    </div>
+  )
 }
 
 // ─── Job action button ─────────────────────────────────────────────────────────
@@ -233,8 +268,16 @@ function ProviderJobsSection({ matchedJobs }: ProviderJobsSectionProps) {
                   <h3 className="font-semibold">{req.title}</h3>
                   <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{req.description}</p>
                   <div className="flex flex-wrap gap-x-4 mt-2 text-sm text-muted-foreground">
-                    {req.city && <span>📍 {req.city}</span>}
-                    {req.budget && <span className="text-primary">💰 {req.budget}</span>}
+                    {req.city && (
+                      <span className="flex items-center gap-1">
+                        <MapPin className="h-3 w-3" /> {req.city}
+                      </span>
+                    )}
+                    {req.budget && (
+                      <span className="flex items-center gap-1 text-primary">
+                        <DollarSign className="h-3 w-3" /> {req.budget}
+                      </span>
+                    )}
                     <span className="flex items-center gap-1">
                       <UserCheck className="h-3 w-3" /> Client: {clientName}
                     </span>
@@ -298,6 +341,25 @@ export function DashboardContent({
   const [providerSkills, setProviderSkills] = useState(profile?.provider_skills || "")
   const [providerDescription, setProviderDescription] = useState(profile?.provider_description || "")
   const [providerCity, setProviderCity] = useState(profile?.provider_city || "")
+  const [providerFieldTouched, setProviderFieldTouched] = useState<Record<string, boolean>>({})
+
+  const providerErrors = {
+    skills: providerSkills.trim().length < 3
+      ? "Please describe your skills (at least 3 characters)."
+      : providerSkills.trim().length > 200
+        ? "Skills must be 200 characters or fewer."
+        : null,
+    city: providerCity.trim().length < 2
+      ? "Please enter your city (at least 2 characters)."
+      : providerCity.trim().length > 100
+        ? "City must be 100 characters or fewer."
+        : null,
+    description: providerDescription.trim().length < 30
+      ? `Please describe yourself (${30 - providerDescription.trim().length} more characters needed).`
+      : providerDescription.trim().length > 2000
+        ? "Description must be 2000 characters or fewer."
+        : null,
+  }
 
   const handleTabChange = (value: string) => {
     setActiveTab(value)
@@ -320,6 +382,12 @@ export function DashboardContent({
     e.preventDefault()
     setError(null)
     setSuccess(null)
+
+    // Mark all provider fields as touched to surface errors
+    setProviderFieldTouched({ skills: true, city: true, description: true })
+
+    if (providerErrors.skills || providerErrors.city || providerErrors.description) return
+
     setIsSubmitting(true)
 
     try {
@@ -328,8 +396,8 @@ export function DashboardContent({
         .from("profiles")
         .update({
           is_provider: true,
-          provider_skills: providerSkills,
-          provider_description: providerDescription,
+          provider_skills: providerSkills.trim(),
+          provider_description: providerDescription.trim(),
           provider_city: providerCity.trim(),
         })
         .eq("id", user.id)
@@ -510,10 +578,14 @@ export function DashboardContent({
                               {request.description}
                             </p>
                             {request.city && (
-                              <p className="text-sm text-muted-foreground mt-2">📍 {request.city}</p>
+                              <p className="flex items-center gap-1 text-sm text-muted-foreground mt-2">
+                                <MapPin className="h-3 w-3 shrink-0" /> {request.city}
+                              </p>
                             )}
                             {request.budget && (
-                              <p className="text-sm text-primary mt-2">💰 {request.budget}</p>
+                              <p className="flex items-center gap-1 text-sm text-primary mt-2">
+                                <DollarSign className="h-3 w-3 shrink-0" /> {request.budget}
+                              </p>
                             )}
                             {/* Matched provider info */}
                             {matchedProvider && (
@@ -528,6 +600,10 @@ export function DashboardContent({
                                   </span>
                                 )}
                               </div>
+                            )}
+                            {/* Uploaded photos */}
+                            {request.photos && request.photos.length > 0 && (
+                              <RequestPhotos paths={request.photos} />
                             )}
                           </div>
                           <div className="flex flex-col items-end gap-2 shrink-0">
@@ -587,7 +663,7 @@ export function DashboardContent({
                 </Alert>
               )}
 
-              <form onSubmit={handleBecomeProvider} className="space-y-4">
+              <form onSubmit={handleBecomeProvider} className="space-y-4" noValidate>
                 <div className="space-y-2">
                   <Label htmlFor="providerSkills">Your Skills</Label>
                   <Input
@@ -595,8 +671,15 @@ export function DashboardContent({
                     placeholder="e.g., Web Design, Photography, Coaching, Legal..."
                     value={providerSkills}
                     onChange={(e) => setProviderSkills(e.target.value)}
-                    required
+                    onBlur={() => setProviderFieldTouched(p => ({ ...p, skills: true }))}
+                    aria-describedby={providerErrors.skills && providerFieldTouched.skills ? "skills-error" : undefined}
+                    aria-invalid={!!(providerErrors.skills && providerFieldTouched.skills)}
                   />
+                  {providerErrors.skills && providerFieldTouched.skills && (
+                    <p id="skills-error" role="alert" className="text-sm text-destructive">
+                      {providerErrors.skills}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -606,8 +689,15 @@ export function DashboardContent({
                     placeholder="Where are you based?"
                     value={providerCity}
                     onChange={(e) => setProviderCity(e.target.value)}
-                    required
+                    onBlur={() => setProviderFieldTouched(p => ({ ...p, city: true }))}
+                    aria-describedby={providerErrors.city && providerFieldTouched.city ? "city-error" : undefined}
+                    aria-invalid={!!(providerErrors.city && providerFieldTouched.city)}
                   />
+                  {providerErrors.city && providerFieldTouched.city && (
+                    <p id="city-error" role="alert" className="text-sm text-destructive">
+                      {providerErrors.city}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -617,9 +707,19 @@ export function DashboardContent({
                     placeholder="Describe your experience, what services you offer, your availability, etc."
                     value={providerDescription}
                     onChange={(e) => setProviderDescription(e.target.value)}
+                    onBlur={() => setProviderFieldTouched(p => ({ ...p, description: true }))}
                     className="min-h-32"
-                    required
+                    aria-describedby={providerErrors.description && providerFieldTouched.description ? "desc-error" : "desc-hint"}
+                    aria-invalid={!!(providerErrors.description && providerFieldTouched.description)}
                   />
+                  <div id="desc-hint" className="flex justify-between text-xs text-muted-foreground">
+                    <span>{providerDescription.length} / 2000</span>
+                  </div>
+                  {providerErrors.description && providerFieldTouched.description && (
+                    <p id="desc-error" role="alert" className="text-sm text-destructive">
+                      {providerErrors.description}
+                    </p>
+                  )}
                 </div>
 
                 <Button type="submit" className="w-full" disabled={isSubmitting}>
