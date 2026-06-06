@@ -678,6 +678,12 @@ on conflict (slug) do update set name = excluded.name;
 -- provider_applications: a provider expresses interest in an open request.
 -- preferred_provider_id on requests: a client targets a specific provider.
 
+-- Guard: ensure profiles columns referenced in policies exist.
+alter table public.profiles
+  add column if not exists verification_status text not null default 'pending'
+    check (verification_status in ('pending', 'verified', 'rejected')),
+  add column if not exists is_provider boolean not null default false;
+
 alter table public.requests
   add column if not exists preferred_provider_id uuid references auth.users(id) on delete set null;
 
