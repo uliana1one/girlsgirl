@@ -156,7 +156,8 @@ cd /Users/jane/girlsgirl
 source .venv/bin/activate
 
 pip install -e "./backend[dev]"
-uvicorn backend.api.index:app --reload --port 8000
+cd backend
+uvicorn api.index:app --reload --port 8000
 ```
 
 Backend runs on `http://localhost:8000`.
