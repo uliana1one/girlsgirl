@@ -8,6 +8,15 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+// Radix UI primitives (Checkbox, Select, etc.) use ResizeObserver; jsdom doesn't include it.
+if (typeof ResizeObserver === "undefined") {
+  global.ResizeObserver = class ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+}
+
 if (typeof URL.createObjectURL === "undefined") {
   Object.defineProperty(URL, "createObjectURL", {
     writable: true,

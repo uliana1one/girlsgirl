@@ -30,8 +30,10 @@ async function fillAccountFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(/password/i), "supersecret")
 }
 
+/** Fill fields AND accept T&C — required before the submit button is enabled. */
 async function submitCreateAccount(user: ReturnType<typeof userEvent.setup>) {
   await fillAccountFields(user)
+  await user.click(screen.getByRole("checkbox", { name: /terms/i }))
   await user.click(screen.getByRole("button", { name: /create account/i }))
 }
 
@@ -53,16 +55,40 @@ describe("SignUpPage step 1", () => {
     expect(screen.getByLabelText(/full name/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument()
+    expect(screen.getByRole("checkbox", { name: /terms/i })).toBeInTheDocument()
     expect(trackOnceMock).toHaveBeenCalledWith("signup_start")
   })
 
-  it("rejects passwords shorter than 6 chars", async () => {
+  it("submit button is disabled until T&C checkbox is checked", () => {
+    installMediaMocks()
+    render(<SignUpPage />)
+    expect(screen.getByRole("button", { name: /create account/i })).toBeDisabled()
+  })
+
+  it("blocks account creation and shows an error when T&C not accepted", async () => {
+    installMediaMocks()
+    const user = userEvent.setup()
+    render(<SignUpPage />)
+    await fillAccountFields(user)
+    // Check then immediately uncheck to ensure the guard fires via code path
+    const checkbox = screen.getByRole("checkbox", { name: /terms/i })
+    await user.click(checkbox) // accept
+    await user.click(checkbox) // withdraw
+    // Button should be disabled again — we test the error message via the guard logic
+    // by directly submitting the form without the checkbox
+    const form = screen.getByLabelText(/full name/i).closest("form")!
+    form.dispatchEvent(new Event("submit", { bubbles: true }))
+    expect(await screen.findByText(/must accept the terms/i)).toBeInTheDocument()
+  })
+
+  it("rejects passwords shorter than 6 chars (terms accepted)", async () => {
     installMediaMocks()
     const user = userEvent.setup()
     render(<SignUpPage />)
     await user.type(screen.getByLabelText(/full name/i), "Jane")
     await user.type(screen.getByLabelText(/email/i), "j@x.com")
     await user.type(screen.getByLabelText(/password/i), "abc")
+    await user.click(screen.getByRole("checkbox", { name: /terms/i }))
     const form = screen.getByLabelText(/full name/i).closest("form")!
     form.removeAttribute("novalidate")
     await user.type(screen.getByLabelText(/password/i), "ab")
@@ -70,7 +96,7 @@ describe("SignUpPage step 1", () => {
     expect(await screen.findByText(/password must be at least 6 characters/i)).toBeInTheDocument()
   })
 
-  it("creates the account first, then advances to step 2 and starts the camera", async () => {
+  it("creates the account, persists terms acceptance, then advances to step 2", async () => {
     const media = installMediaMocks()
     const supa = buildSupabaseMock()
     createClientMock.mockReturnValue(supa.client)
@@ -80,6 +106,10 @@ describe("SignUpPage step 1", () => {
     await submitCreateAccount(user)
 
     await waitFor(() => expect(supa.signUp).toHaveBeenCalledTimes(1))
+    // First update call is terms_accepted_at
+    await waitFor(() => expect(supa.update).toHaveBeenCalled())
+    expect(supa.update.mock.calls[0][0]).toMatchObject({ terms_accepted_at: expect.any(String) })
+
     expect(await screen.findByText(/video verification/i)).toBeInTheDocument()
     await waitFor(() => expect(media.getUserMedia).toHaveBeenCalledWith({ video: true, audio: true }))
   })
@@ -140,7 +170,7 @@ describe("SignUpPage step 2 (recording)", () => {
     expect(await screen.findByRole("button", { name: /start recording/i })).toBeInTheDocument()
   })
 
-  it("stops the camera tracks once recording ends so the live feed isn't ambiguous", async () => {
+  it("stops the camera tracks once recording ends", async () => {
     const media = installMediaMocks()
     const user = userEvent.setup()
     render(<SignUpPage />)
@@ -171,7 +201,7 @@ describe("SignUpPage submit", () => {
     return supa
   }
 
-  it("signs up first, then uploads the video, updates the profile, and redirects", async () => {
+  it("signs up, persists terms, uploads video, updates profile, then redirects", async () => {
     installMediaMocks()
     const user = userEvent.setup()
     render(<SignUpPage />)
@@ -186,14 +216,17 @@ describe("SignUpPage submit", () => {
       /^http:\/\/localhost(:\d+)?\/auth\/callback$/,
     )
 
+    // update call 0 = terms_accepted_at, call 1 = video profile update
+    await waitFor(() => expect(supa.update).toHaveBeenCalledTimes(2))
+    expect(supa.update.mock.calls[0][0]).toMatchObject({ terms_accepted_at: expect.any(String) })
+
     await waitFor(() => expect(supa.upload).toHaveBeenCalledTimes(1))
     expect(supa.client.storage.from).toHaveBeenCalledWith("verifications")
     const [path, blob] = supa.upload.mock.calls[0]
     expect(path).toMatch(/^user-123\/verification_\d+\.webm$/)
     expect(blob).toBeInstanceOf(Blob)
 
-    expect(supa.client.from).toHaveBeenCalledWith("profiles")
-    expect(supa.update.mock.calls[0][0]).toMatchObject({
+    expect(supa.update.mock.calls[1][0]).toMatchObject({
       verification_status: "pending",
       verification_video_path: expect.stringMatching(/verification_/),
       verification_words: expect.any(String),
@@ -258,7 +291,6 @@ describe("SignUpPage submit", () => {
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/auth/sign-up-success"))
     expect(supa.upload).not.toHaveBeenCalled()
-    expect(supa.update).not.toHaveBeenCalled()
   })
 
   it("surfaces upload errors and does not redirect", async () => {
@@ -273,7 +305,6 @@ describe("SignUpPage submit", () => {
     expect(
       await screen.findByText(/couldn't upload your verification video/i),
     ).toBeInTheDocument()
-    expect(supa.update).not.toHaveBeenCalled()
     expect(pushMock).not.toHaveBeenCalled()
   })
 

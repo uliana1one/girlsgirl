@@ -9,6 +9,7 @@ import { pickRandomWordSet } from "@/lib/verification-words"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { FeedbackWidget } from "@/components/feedback-widget"
@@ -25,6 +26,7 @@ export default function SignUpPage() {
   const [fullName, setFullName] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [termsAccepted, setTermsAccepted] = useState(false)
 
   const [verificationWords, setVerificationWords] = useState<string[]>(() => pickRandomWordSet())
 
@@ -39,6 +41,11 @@ export default function SignUpPage() {
   const handleCreateAccount = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+
+    if (!termsAccepted) {
+      setError("You must accept the Terms & Conditions to create an account")
+      return
+    }
 
     if (password.length < 6) {
       setError("Password must be at least 6 characters")
@@ -91,6 +98,12 @@ export default function SignUpPage() {
         router.push("/auth/sign-up-success")
         return
       }
+
+      // Persist terms acceptance timestamp
+      await supabase
+        .from("profiles")
+        .update({ terms_accepted_at: new Date().toISOString() })
+        .eq("id", data.user.id)
 
       setError(null)
       setStep(2)
@@ -188,7 +201,31 @@ export default function SignUpPage() {
                   />
                 </div>
 
-                <Button type="submit" className="w-full" disabled={isLoading}>
+                <div className="flex items-start gap-3">
+                  <Checkbox
+                    id="termsAccepted"
+                    checked={termsAccepted}
+                    onCheckedChange={(checked) => setTermsAccepted(checked === true)}
+                    aria-required="true"
+                    aria-describedby="terms-description"
+                  />
+                  <Label
+                    htmlFor="termsAccepted"
+                    id="terms-description"
+                    className="text-sm font-normal leading-snug cursor-pointer"
+                  >
+                    I agree to the{" "}
+                    <a href="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline">
+                      Terms &amp; Conditions
+                    </a>{" "}
+                    and{" "}
+                    <a href="/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline">
+                      Privacy Policy
+                    </a>
+                  </Label>
+                </div>
+
+                <Button type="submit" className="w-full" disabled={isLoading || !termsAccepted}>
                   {isLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />

@@ -11,6 +11,11 @@ vi.mock("@/lib/supabase/client", () => ({
   }),
 }))
 
+// Consent must be accepted for track() to fire inserts
+vi.mock("@/lib/cookie-consent", () => ({
+  hasConsented: () => true,
+}))
+
 import { track, trackOncePerSession } from "@/lib/analytics"
 
 beforeEach(() => {

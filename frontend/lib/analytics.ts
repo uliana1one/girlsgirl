@@ -1,6 +1,7 @@
 "use client"
 
 import { createClient } from "@/lib/supabase/client"
+import { hasConsented } from "@/lib/cookie-consent"
 
 const ANON_KEY = "gg_anon_id"
 
@@ -35,6 +36,7 @@ export async function track(
   properties?: Record<string, unknown>,
 ): Promise<void> {
   if (typeof window === "undefined") return
+  if (!hasConsented()) return
   try {
     const supabase = createClient()
     const {

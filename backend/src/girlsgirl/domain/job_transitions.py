@@ -7,6 +7,7 @@ _ALLOWED: dict[tuple[JobStatus | None, JobStatus], frozenset[JobRole]] = {
     (JobStatus.DRAFT, JobStatus.PUBLISHED): frozenset({JobRole.CLIENT, JobRole.ADMIN}),
     (JobStatus.PUBLISHED, JobStatus.MATCHED): frozenset({JobRole.ADMIN}),
     (JobStatus.PUBLISHED, JobStatus.CANCELLED): frozenset({JobRole.CLIENT, JobRole.ADMIN}),
+    (JobStatus.MATCHED, JobStatus.IN_PROGRESS): frozenset({JobRole.ADMIN, JobRole.PROVIDER}),
     (JobStatus.MATCHED, JobStatus.SCHEDULED): frozenset({JobRole.ADMIN}),
     (JobStatus.SCHEDULED, JobStatus.IN_PROGRESS): frozenset({JobRole.ADMIN, JobRole.PROVIDER}),
     (JobStatus.IN_PROGRESS, JobStatus.COMPLETED): frozenset(

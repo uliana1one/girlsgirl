@@ -2,6 +2,8 @@ import type { Metadata } from 'next'
 import { GeistMono } from 'geist/font/mono'
 import { Inter, Poppins } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
+import Link from 'next/link'
+import { CookieConsentBanner } from '@/components/cookie-consent-banner'
 import './globals.css'
 
 /** Absolute URLs for metadata (icons, OG). Set NEXT_PUBLIC_SITE_URL on Vercel for production. */
@@ -53,6 +55,15 @@ export default function RootLayout({
     >
       <body className="font-sans antialiased bg-background">
         {children}
+        <footer className="border-t border-border mt-auto py-4 px-4">
+          <div className="max-w-6xl mx-auto flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted-foreground justify-center">
+            <Link href="/terms" className="hover:text-foreground">Terms &amp; Conditions</Link>
+            <Link href="/privacy" className="hover:text-foreground">Privacy Policy</Link>
+            <Link href="/cookies" className="hover:text-foreground">Cookie Policy</Link>
+            <Link href="/accessibility" className="hover:text-foreground">Accessibility</Link>
+          </div>
+        </footer>
+        <CookieConsentBanner />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
