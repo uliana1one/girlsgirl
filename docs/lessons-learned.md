@@ -116,3 +116,15 @@ vi.mock("@/lib/cookie-consent", () => ({ hasConsented: () => true }))
 This makes the analytics module behave as if consent was granted for the duration of those tests, without altering the cookie-consent tests themselves.
 
 **Rule:** When adding a guard that reads ambient state (localStorage, cookies, feature flags), update the existing unit tests of the affected module to mock that state explicitly. Don't rely on the test environment's default (usually empty) state.
+
+---
+
+## 7 — `ALTER DATABASE SET` for custom parameters is blocked in Supabase's SQL Editor
+
+**Mistake:** After removing a hardcoded secret from `supabase/webhooks/install.sql`, the replacement used `current_setting('app.backend_url')` and instructed the user to run `ALTER DATABASE postgres SET app.backend_url = '...'` once to seed the value. The SQL Editor returned `ERROR: 42501: permission denied to set parameter "app.backend_url"`.
+
+**Root cause:** Supabase's SQL Editor does not run with full superuser privileges. Setting custom GUC parameters at the database level via `ALTER DATABASE SET` is blocked. `ALTER ROLE SET` and `SET LOCAL` for custom `app.*` parameters are similarly restricted in the hosted environment.
+
+**Fix:** Reverted to the placeholder pattern: `__BACKEND_URL__` and `__WEBHOOK_SECRET__` tokens live in the SQL template in git. Before running the file in the SQL Editor the user substitutes real values via browser Find & Replace (Cmd+H). The real values are compiled into the function bodies stored in the database — they never touch the git file.
+
+**Rule:** Do not use `ALTER DATABASE SET` or `current_setting()` to inject secrets into Supabase-hosted PL/pgSQL functions. Use Find-and-Replace-on-paste for one-off install scripts. For values that change frequently, consider a dedicated `_config` table with restricted RLS instead.
