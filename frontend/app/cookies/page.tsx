@@ -91,8 +91,8 @@ export default function CookiesPage() {
           <h2 className="text-xl font-semibold">Contact</h2>
           <p className="text-muted-foreground">
             Questions?{" "}
-            <a href="mailto:privacy@girlsgirl.app" className="text-primary underline">
-              privacy@girlsgirl.app
+            <a href="mailto:zawulyana@gmail.com" className="text-primary underline">
+              zawulyana@gmail.com
             </a>
           </p>
         </section>

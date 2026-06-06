@@ -21,8 +21,8 @@ export default function PrivacyPage() {
           <p className="text-muted-foreground">
             Girl&apos;s Girl (&ldquo;we&rdquo;, &ldquo;us&rdquo;) operates a women-only service marketplace
             at girlsgirl.app. Questions about this policy:{" "}
-            <a href="mailto:privacy@girlsgirl.app" className="text-primary underline">
-              privacy@girlsgirl.app
+            <a href="mailto:zawulyana@gmail.com" className="text-primary underline">
+             zawulyana@gmail.com
             </a>
             .
           </p>
@@ -119,8 +119,8 @@ export default function PrivacyPage() {
           <p className="text-muted-foreground">
             You may request access, correction, deletion, or portability of your personal data at
             any time by emailing{" "}
-            <a href="mailto:privacy@girlsgirl.app" className="text-primary underline">
-              privacy@girlsgirl.app
+            <a href="mailto:zawulyana@gmail.com" className="text-primary underline">
+              zawulyana@gmail.com
             </a>
             . We will respond within 30 days.
           </p>

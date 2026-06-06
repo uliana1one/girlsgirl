@@ -38,8 +38,8 @@ export default function TermsPage() {
           <p className="text-muted-foreground">
             You are responsible for maintaining the confidentiality of your login credentials and for
             all activity under your account. Notify us immediately at{" "}
-            <a href="mailto:support@girlsgirl.app" className="text-primary underline">
-              support@girlsgirl.app
+            <a href="mailto:zawulyana@gmail.com" className="text-primary underline">
+              zawulyana@gmail.com
             </a>{" "}
             if you suspect unauthorised access.
           </p>
@@ -98,8 +98,8 @@ export default function TermsPage() {
           <p className="text-muted-foreground">
             We may suspend or terminate accounts that breach these Terms. You may delete your account
             at any time by contacting{" "}
-            <a href="mailto:support@girlsgirl.app" className="text-primary underline">
-              support@girlsgirl.app
+            <a href="mailto:zawulyana@gmail.com" className="text-primary underline">
+              zawulyana@gmail.com
             </a>
             .
           </p>

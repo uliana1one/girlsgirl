@@ -54,8 +54,8 @@ export default function AccessibilityPage() {
           <h2 className="text-xl font-semibold">Feedback</h2>
           <p className="text-muted-foreground">
             If you encounter an accessibility barrier, please email{" "}
-            <a href="mailto:accessibility@girlsgirl.app" className="text-primary underline">
-              accessibility@girlsgirl.app
+            <a href="mailto:zawulyana@gmail.com" className="text-primary underline">
+              zawulyana@gmail.com
             </a>
             . We aim to respond within 5 business days and resolve confirmed issues as a priority.
           </p>
