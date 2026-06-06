@@ -34,7 +34,6 @@ interface Request {
   budget: string | null
   status: string
   created_at: string
-  category_id?: string | null
 }
 
 interface JobRequestFlowControllerProps {
@@ -128,10 +127,8 @@ export function JobRequestFlowController({
           title,
           description: state.description,
           city: state.location?.city ?? null,
-          category_id: null, // resolved server-side from slug in Layer 2b
-          photos: [],
         })
-        .select("id, title, description, city, budget, status, created_at, category_id")
+        .select("id, title, description, city, budget, status, created_at")
         .single()
 
       if (insertError || !newRequest) {
