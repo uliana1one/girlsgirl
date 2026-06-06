@@ -40,6 +40,7 @@ interface Request {
 interface JobRequestFlowControllerProps {
   userId: string
   onComplete: (newRequest: Request) => void
+  preferredProviderId?: string
 }
 
 async function uploadPhotos(
@@ -65,6 +66,7 @@ async function uploadPhotos(
 export function JobRequestFlowController({
   userId,
   onComplete,
+  preferredProviderId,
 }: JobRequestFlowControllerProps) {
   const [step, setStep] = useState(1)
   const { state, dispatch } = useJobRequestReducer()
@@ -129,6 +131,7 @@ export function JobRequestFlowController({
           title,
           description: state.description,
           city: state.location?.city ?? null,
+          ...(preferredProviderId ? { preferred_provider_id: preferredProviderId } : {}),
         })
         .select("id, title, description, city, budget, status, created_at, photos")
         .single()

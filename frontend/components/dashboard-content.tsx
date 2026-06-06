@@ -88,6 +88,9 @@ interface DashboardContentProps {
   requests: Request[]
   matchedJobs: MatchedJob[]
   clientMatches: ClientMatch[]
+  initialTab?: string
+  preferredProviderId?: string
+  preferredProviderName?: string
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -323,13 +326,14 @@ function ProviderJobsSection({ matchedJobs }: ProviderJobsSectionProps) {
 
 export function DashboardContent({
   user, profile, requests, matchedJobs, clientMatches,
+  initialTab, preferredProviderId, preferredProviderName,
 }: DashboardContentProps) {
   const router = useRouter()
   const [localRequests, setLocalRequests] = useState<Request[]>(requests)
 
   useEffect(() => { setLocalRequests(requests) }, [requests])
 
-  const [activeTab, setActiveTab] = useState("overview")
+  const [activeTab, setActiveTab] = useState(initialTab ?? "overview")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
@@ -636,9 +640,15 @@ export function DashboardContent({
 
         {/* ── Submit Request Tab — wizard ── */}
         <TabsContent value="request">
+          {preferredProviderId && preferredProviderName && (
+            <div className="mb-4 px-4 py-2 rounded-lg bg-primary/5 border border-primary/20 text-sm text-primary">
+              Requesting <span className="font-semibold">{preferredProviderName}</span> — they will be notified when your request is matched.
+            </div>
+          )}
           <JobRequestFlow
             userId={user.id}
             onComplete={handleRequestSubmitted}
+            preferredProviderId={preferredProviderId}
           />
         </TabsContent>
 

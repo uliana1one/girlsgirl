@@ -638,3 +638,117 @@ values
   ('locksmith',        'Locksmith'),
   ('appliance-repair', 'Appliance repair')
 on conflict (slug) do update set name = excluded.name;
+
+-- 0016_storage_own_read.sql
+-- Allow authenticated users to SELECT their own storage objects (needed for signed URL generation).
+
+drop policy if exists verifications_select_own on storage.objects;
+create policy verifications_select_own on storage.objects
+  for select to authenticated
+  using (
+    bucket_id = 'verifications'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+-- 0017_trade_categories.sql
+-- Full 15-category trades list; idempotent.
+
+insert into public.service_categories (slug, name)
+values
+  ('general',          'General help'),
+  ('cleaning',         'Cleaning'),
+  ('moving',           'Moving & lifting'),
+  ('errands',          'Errands'),
+  ('professional',     'Professional services'),
+  ('plumbing',         'Plumbing'),
+  ('carpentry',        'Carpentry & woodwork'),
+  ('electrical',       'Electrical'),
+  ('painting',         'Painting & decorating'),
+  ('landscaping',      'Landscaping & gardening'),
+  ('tiling-flooring',  'Tiling & flooring'),
+  ('heating-hvac',     'Heating & HVAC'),
+  ('roofing',          'Roofing'),
+  ('locksmith',        'Locksmith'),
+  ('appliance-repair', 'Appliance repair')
+on conflict (slug) do update set name = excluded.name;
+
+-- 0018_browsing_space.sql
+-- Bidirectional discovery: clients browse providers, providers browse open requests.
+--
+-- provider_applications: a provider expresses interest in an open request.
+-- preferred_provider_id on requests: a client targets a specific provider.
+
+alter table public.requests
+  add column if not exists preferred_provider_id uuid references auth.users(id) on delete set null;
+
+create table if not exists public.provider_applications (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.requests(id) on delete cascade,
+  provider_id uuid not null references auth.users(id) on delete cascade,
+  message text check (char_length(message) <= 1000),
+  status text not null default 'pending'
+    check (status in ('pending', 'accepted', 'declined')),
+  created_at timestamptz not null default now(),
+  unique (request_id, provider_id)
+);
+
+-- RLS
+alter table public.provider_applications enable row level security;
+
+-- Providers can see their own applications + request owners can see applications on their requests.
+drop policy if exists provider_applications_select on public.provider_applications;
+create policy provider_applications_select on public.provider_applications
+  for select
+  using (
+    public.is_admin()
+    or provider_id = auth.uid()
+    or exists (
+      select 1 from public.requests r
+      where r.id = request_id and r.user_id = auth.uid()
+    )
+  );
+
+-- Only verified providers can apply.
+drop policy if exists provider_applications_insert on public.provider_applications;
+create policy provider_applications_insert on public.provider_applications
+  for insert
+  with check (
+    provider_id = auth.uid()
+    and exists (
+      select 1 from public.profiles p
+      where p.id = auth.uid() and p.is_provider = true and p.verification_status = 'verified'
+    )
+  );
+
+-- Providers can withdraw; admins can update status.
+drop policy if exists provider_applications_update on public.provider_applications;
+create policy provider_applications_update on public.provider_applications
+  for update
+  using (provider_id = auth.uid() or public.is_admin())
+  with check (provider_id = auth.uid() or public.is_admin());
+
+drop policy if exists provider_applications_delete on public.provider_applications;
+create policy provider_applications_delete on public.provider_applications
+  for delete
+  using (provider_id = auth.uid() or public.is_admin());
+
+-- Allow authenticated users to read all verified provider profiles (for browsing).
+-- Uses a separate permissive policy scoped to is_provider + verified.
+drop policy if exists profiles_select_provider on public.profiles;
+create policy profiles_select_provider on public.profiles
+  for select
+  using (
+    id = auth.uid()
+    or public.is_admin()
+    or (is_provider = true and verification_status = 'verified')
+  );
+
+-- Allow authenticated users to see published/pending requests (for provider browsing).
+drop policy if exists requests_select_published on public.requests;
+create policy requests_select_published on public.requests
+  for select
+  using (
+    user_id = auth.uid()
+    or public.is_admin()
+    or status in ('pending', 'published')
+  );

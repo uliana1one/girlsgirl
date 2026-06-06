@@ -4,7 +4,11 @@ import { Navbar } from "@/components/navbar"
 import { FeedbackWidget } from "@/components/feedback-widget"
 import { DashboardContent, type MatchedJob, type ClientMatch } from "@/components/dashboard-content"
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string; preferred_provider_id?: string; preferred_provider_name?: string }>
+}) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
@@ -62,6 +66,8 @@ export default async function DashboardPage() {
         .in("request_id", matchableRequestIds)
     : { data: [] }
 
+  const params = await searchParams
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar user={user} />
@@ -73,6 +79,9 @@ export default async function DashboardPage() {
           requests={requests || []}
           matchedJobs={(matchedJobs || []) as unknown as MatchedJob[]}
           clientMatches={(clientMatches || []) as unknown as ClientMatch[]}
+          initialTab={params.tab}
+          preferredProviderId={params.preferred_provider_id}
+          preferredProviderName={params.preferred_provider_name ? decodeURIComponent(params.preferred_provider_name) : undefined}
         />
       </main>
 

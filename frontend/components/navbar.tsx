@@ -35,6 +35,9 @@ export function Navbar({ user }: NavbarProps) {
           <div className="hidden md:flex items-center gap-4">
             {user ? (
               <>
+                <Link href="/browse">
+                  <Button variant="ghost">Browse</Button>
+                </Link>
                 <Link href="/dashboard">
                   <Button variant="ghost">Dashboard</Button>
                 </Link>
@@ -72,6 +75,9 @@ export function Navbar({ user }: NavbarProps) {
             <div className="flex flex-col gap-2">
               {user ? (
                 <>
+                  <Link href="/browse" onClick={() => setIsMenuOpen(false)}>
+                    <Button variant="ghost" className="w-full justify-start">Browse</Button>
+                  </Link>
                   <Link href="/dashboard" onClick={() => setIsMenuOpen(false)}>
                     <Button variant="ghost" className="w-full justify-start">Dashboard</Button>
                   </Link>
