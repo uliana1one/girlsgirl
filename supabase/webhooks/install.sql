@@ -14,11 +14,13 @@
 --   2. Decided on a WEBHOOK_SECRET and set the same value on the backend env.
 --
 -- Usage:
---   - Open the file in the Supabase Dashboard → SQL Editor.
---   - Replace the two placeholders (Find & Replace):
---       __BACKEND_URL__       e.g.  https://your-backend.vercel.app   (no trailing slash)
---       __WEBHOOK_SECRET__    same value as the backend's WEBHOOK_SECRET env
---   - Click Run.
+--   1. Set the two config values once (only needed on first install or secret rotation):
+--        ALTER DATABASE postgres SET app.backend_url   = 'https://your-backend.vercel.app';
+--        ALTER DATABASE postgres SET app.webhook_secret = 'your-secret';
+--      Run those two lines in the SQL Editor, then disconnect and reconnect.
+--   2. Run this file (DROP + CREATE is safe to repeat). It reads the values from
+--      the database config at call time — no secrets are embedded in this file.
+--   - Re-run any time you redeploy (triggers are dropped and recreated safely).
 --
 -- Re-running this file is safe; triggers and functions are dropped first.
 --
@@ -66,12 +68,12 @@ begin
   );
   begin
     perform net.http_post(
-      '__BACKEND_URL__/webhooks/request',
+      current_setting('app.backend_url') || '/webhooks/request',
       payload,
       '{}'::jsonb,
       jsonb_build_object(
         'Content-Type', 'application/json',
-        'x-webhook-secret', '__WEBHOOK_SECRET__'
+        'x-webhook-secret', current_setting('app.webhook_secret')
       ),
       5000
     );
@@ -108,12 +110,12 @@ begin
   );
   begin
     perform net.http_post(
-      '__BACKEND_URL__/webhooks/profile-insert',
+      current_setting('app.backend_url') || '/webhooks/profile-insert',
       payload,
       '{}'::jsonb,
       jsonb_build_object(
         'Content-Type', 'application/json',
-        'x-webhook-secret', '__WEBHOOK_SECRET__'
+        'x-webhook-secret', current_setting('app.webhook_secret')
       ),
       5000
     );
@@ -150,12 +152,12 @@ begin
   );
   begin
     perform net.http_post(
-      '__BACKEND_URL__/webhooks/profile',
+      current_setting('app.backend_url') || '/webhooks/profile',
       payload,
       '{}'::jsonb,
       jsonb_build_object(
         'Content-Type', 'application/json',
-        'x-webhook-secret', '__WEBHOOK_SECRET__'
+        'x-webhook-secret', current_setting('app.webhook_secret')
       ),
       5000
     );
