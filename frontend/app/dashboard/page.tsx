@@ -12,29 +12,65 @@ export default async function DashboardPage() {
     redirect("/auth/login")
   }
 
-  // Fetch user profile
   const { data: profile } = await supabase
     .from("profiles")
     .select("*")
     .eq("id", user.id)
     .single()
 
-  // Fetch user's requests
   const { data: requests } = await supabase
     .from("requests")
-    .select("*")
+    .select("id, title, description, city, budget, status, created_at, category_id")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
+
+  // Providers: fetch jobs they are matched to, joined with client profile
+  const { data: matchedJobs } = profile?.is_provider
+    ? await supabase
+        .from("matches")
+        .select(`
+          id,
+          request_id,
+          requests (
+            id, title, description, city, budget, status, created_at,
+            user_id,
+            profiles!requests_user_id_fkey (
+              full_name
+            )
+          )
+        `)
+        .eq("provider_id", user.id)
+        .order("created_at", { ascending: false })
+    : { data: null }
+
+  // Clients: for each matched/in_progress/completed request, fetch the assigned provider
+  const { data: clientMatches } = await supabase
+    .from("matches")
+    .select(`
+      request_id,
+      profiles!matches_provider_id_fkey (
+        full_name,
+        provider_skills
+      )
+    `)
+    .in(
+      "request_id",
+      (requests ?? [])
+        .filter(r => ["matched", "scheduled", "in_progress", "completed"].includes(r.status))
+        .map(r => r.id),
+    )
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar user={user} />
-      
+
       <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
-        <DashboardContent 
-          user={user} 
-          profile={profile} 
-          requests={requests || []} 
+        <DashboardContent
+          user={user}
+          profile={profile}
+          requests={requests || []}
+          matchedJobs={matchedJobs || []}
+          clientMatches={clientMatches || []}
         />
       </main>
 

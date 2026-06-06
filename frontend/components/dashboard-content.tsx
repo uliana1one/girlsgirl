@@ -13,21 +13,23 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import Link from "next/link"
 import { User } from "@supabase/supabase-js"
-import { Plus, Clock, CheckCircle, AlertCircle, Briefcase, FileText, Loader2, Shield, Sparkles, XCircle } from "lucide-react"
+import {
+  Plus, Clock, CheckCircle, AlertCircle, Briefcase, FileText,
+  Loader2, Shield, Sparkles, XCircle, PlayCircle, UserCheck,
+} from "lucide-react"
 import { track } from "@/lib/analytics"
 import {
-  PROVIDER_COMPLETE,
-  PROVIDER_START,
-  REQUEST_COMPLETE,
-  REQUEST_START,
+  PROVIDER_COMPLETE, PROVIDER_START, REQUEST_COMPLETE, REQUEST_START,
 } from "@/lib/analytics-events"
 import { isOpenJobStatus, jobStatusLabel, JOB_STATUS } from "@/lib/job-status"
+import { JobRequestFlow } from "@/components/job-request-flow"
+
+// ─── Domain types ─────────────────────────────────────────────────────────────
 
 interface Profile {
   id: string
   full_name: string | null
   verification_status: string
-  /** Present when the user has uploaded a verification clip */
   verification_video_path?: string | null
   is_provider: boolean
   is_admin?: boolean | null
@@ -44,15 +46,51 @@ interface Request {
   budget: string | null
   status: string
   created_at: string
+  category_id?: string | null
+}
+
+interface MatchedJobClient {
+  full_name: string | null
+}
+
+interface MatchedJobRequest {
+  id: string
+  title: string
+  description: string
+  city: string | null
+  budget: string | null
+  status: string
+  created_at: string
+  user_id: string
+  profiles: MatchedJobClient | null
+}
+
+export interface MatchedJob {
+  id: string
+  request_id: string
+  requests: MatchedJobRequest | null
+}
+
+interface MatchedProvider {
+  full_name: string | null
+  provider_skills: string | null
+}
+
+export interface ClientMatch {
+  request_id: string
+  profiles: MatchedProvider | null
 }
 
 interface DashboardContentProps {
   user: User
   profile: Profile | null
   requests: Request[]
+  matchedJobs: MatchedJob[]
+  clientMatches: ClientMatch[]
 }
 
-/** Stable calendar date for SSR + hydration (avoids locale mismatch). */
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
 function formatRequestDate(iso: string): string {
   const d = new Date(iso)
   const y = d.getUTCFullYear()
@@ -61,24 +99,200 @@ function formatRequestDate(iso: string): string {
   return `${y}-${m}-${day}`
 }
 
-export function DashboardContent({ user, profile, requests }: DashboardContentProps) {
+function getStatusBadge(status: string) {
+  const label = jobStatusLabel(status)
+  switch (status) {
+    case JOB_STATUS.PUBLISHED:
+    case JOB_STATUS.LEGACY_PENDING:
+    case JOB_STATUS.DRAFT:
+      return <Badge variant="secondary"><Clock className="h-3 w-3 mr-1" /> {label}</Badge>
+    case JOB_STATUS.MATCHED:
+      return <Badge className="bg-primary"><Sparkles className="h-3 w-3 mr-1" /> {label}</Badge>
+    case JOB_STATUS.SCHEDULED:
+    case JOB_STATUS.IN_PROGRESS:
+      return <Badge variant="outline" className="border-primary/50 text-primary">{label}</Badge>
+    case JOB_STATUS.COMPLETED:
+      return <Badge variant="outline" className="border-green-500 text-green-600"><CheckCircle className="h-3 w-3 mr-1" /> {label}</Badge>
+    case JOB_STATUS.CANCELLED:
+      return <Badge variant="destructive"><XCircle className="h-3 w-3 mr-1" /> {label}</Badge>
+    default:
+      return <Badge variant="outline">{label}</Badge>
+  }
+}
+
+// ─── Job action button ─────────────────────────────────────────────────────────
+
+interface JobActionButtonProps {
+  jobId: string
+  toStatus: string
+  label: string
+  icon: React.ReactNode
+  onSuccess: (jobId: string, newStatus: string) => void
+}
+
+function JobActionButton({ jobId, toStatus, label, icon, onSuccess }: JobActionButtonProps) {
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const handleClick = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const supabase = createClient()
+      const { error: rpcError } = await supabase.rpc("transition_job", {
+        p_job_id: jobId,
+        p_to_status: toStatus,
+      })
+      if (rpcError) {
+        setError(rpcError.message)
+        return
+      }
+      onSuccess(jobId, toStatus)
+    } catch {
+      setError("Unexpected error")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div>
+      <Button size="sm" variant="outline" disabled={loading} onClick={handleClick}>
+        {loading ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : icon}
+        {label}
+      </Button>
+      {error && (
+        <p className="text-xs text-destructive mt-1" role="alert" aria-live="polite">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+// ─── Provider matched-jobs section ───────────────────────────────────────────
+
+interface ProviderJobsSectionProps {
+  matchedJobs: MatchedJob[]
+}
+
+function ProviderJobsSection({ matchedJobs }: ProviderJobsSectionProps) {
+  const [jobs, setJobs] = useState<MatchedJob[]>(matchedJobs)
+
+  useEffect(() => { setJobs(matchedJobs) }, [matchedJobs])
+
+  const handleTransition = (jobId: string, newStatus: string) => {
+    setJobs(prev => prev.map(j =>
+      j.requests?.id === jobId
+        ? { ...j, requests: j.requests ? { ...j.requests, status: newStatus } : j.requests }
+        : j
+    ))
+  }
+
+  if (jobs.length === 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Briefcase className="h-5 w-5" /> Your Jobs
+          </CardTitle>
+          <CardDescription>Jobs matched to you will appear here.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground text-sm py-4 text-center">
+            No jobs matched yet. Check back soon!
+          </p>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-lg">
+          <Briefcase className="h-5 w-5" /> Your Matched Jobs
+        </CardTitle>
+        <CardDescription>Jobs the admin has assigned to you</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {jobs.map((match) => {
+          const req = match.requests
+          if (!req) return null
+          const clientName = req.profiles?.full_name ?? "Client"
+          const canStart = req.status === JOB_STATUS.MATCHED || req.status === JOB_STATUS.SCHEDULED
+          const canComplete = req.status === JOB_STATUS.IN_PROGRESS
+
+          return (
+            <div
+              key={match.id}
+              className="border border-border rounded-xl p-4 hover:border-primary/30 transition-colors"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1">
+                  <h3 className="font-semibold">{req.title}</h3>
+                  <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{req.description}</p>
+                  <div className="flex flex-wrap gap-x-4 mt-2 text-sm text-muted-foreground">
+                    {req.city && <span>📍 {req.city}</span>}
+                    {req.budget && <span className="text-primary">💰 {req.budget}</span>}
+                    <span className="flex items-center gap-1">
+                      <UserCheck className="h-3 w-3" /> Client: {clientName}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-col items-end gap-2 shrink-0">
+                  {getStatusBadge(req.status)}
+                  <span className="text-xs text-muted-foreground">{formatRequestDate(req.created_at)}</span>
+                </div>
+              </div>
+
+              {(canStart || canComplete) && (
+                <div className="mt-3 flex gap-2">
+                  {canStart && (
+                    <JobActionButton
+                      jobId={req.id}
+                      toStatus={JOB_STATUS.IN_PROGRESS}
+                      label="Start job"
+                      icon={<PlayCircle className="h-3 w-3 mr-1" />}
+                      onSuccess={handleTransition}
+                    />
+                  )}
+                  {canComplete && (
+                    <JobActionButton
+                      jobId={req.id}
+                      toStatus={JOB_STATUS.COMPLETED}
+                      label="Mark complete"
+                      icon={<CheckCircle className="h-3 w-3 mr-1" />}
+                      onSuccess={handleTransition}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </CardContent>
+    </Card>
+  )
+}
+
+// ─── Main dashboard component ─────────────────────────────────────────────────
+
+export function DashboardContent({
+  user, profile, requests, matchedJobs, clientMatches,
+}: DashboardContentProps) {
   const router = useRouter()
   const [localRequests, setLocalRequests] = useState<Request[]>(requests)
 
-  useEffect(() => {
-    setLocalRequests(requests)
-  }, [requests])
+  useEffect(() => { setLocalRequests(requests) }, [requests])
 
   const [activeTab, setActiveTab] = useState("overview")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
 
-  // Request form
-  const [requestTitle, setRequestTitle] = useState("")
-  const [requestDescription, setRequestDescription] = useState("")
-  const [requestCity, setRequestCity] = useState("")
-  const [requestBudget, setRequestBudget] = useState("")
+  // Client: optimistic status updates from job action buttons
+  const [requestStatuses, setRequestStatuses] = useState<Record<string, string>>({})
 
   // Provider form
   const [providerSkills, setProviderSkills] = useState(profile?.provider_skills || "")
@@ -91,45 +305,15 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
     if (value === "provider" && !profile?.is_provider) void track(PROVIDER_START)
   }
 
-  const handleSubmitRequest = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError(null)
-    setSuccess(null)
-    setIsSubmitting(true)
+  const handleRequestSubmitted = (newRequest: Request) => {
+    void track(REQUEST_COMPLETE)
+    setLocalRequests(prev => [newRequest, ...prev])
+    setActiveTab("overview")
+    setSuccess("Your request has been submitted! We'll match you with a provider soon.")
+  }
 
-    try {
-      const supabase = createClient()
-      const { data: newRequest, error } = await supabase
-        .from("requests")
-        .insert({
-          user_id: user.id,
-          title: requestTitle,
-          description: requestDescription,
-          city: requestCity.trim(),
-          budget: requestBudget || null,
-        })
-        .select("id, title, description, city, budget, status, created_at")
-        .single()
-
-      if (error) {
-        setError(error.message)
-        return
-      }
-
-      void track(REQUEST_COMPLETE)
-      setSuccess("Your request has been submitted! We'll match you with a provider soon.")
-      setRequestTitle("")
-      setRequestDescription("")
-      setRequestCity("")
-      setRequestBudget("")
-      if (newRequest) {
-        setLocalRequests((prev) => [newRequest as Request, ...prev])
-      }
-    } catch {
-      setError("Failed to submit request")
-    } finally {
-      setIsSubmitting(false)
-    }
+  const handleClientTransition = (jobId: string, newStatus: string) => {
+    setRequestStatuses(prev => ({ ...prev, [jobId]: newStatus }))
   }
 
   const handleBecomeProvider = async (e: React.FormEvent) => {
@@ -150,10 +334,7 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
         })
         .eq("id", user.id)
 
-      if (error) {
-        setError(error.message)
-        return
-      }
+      if (error) { setError(error.message); return }
 
       if (!profile?.is_provider) void track(PROVIDER_COMPLETE)
       setSuccess("You're now registered as a provider! We'll reach out when we have matching requests.")
@@ -162,27 +343,6 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
       setError("Failed to update profile")
     } finally {
       setIsSubmitting(false)
-    }
-  }
-
-  const getStatusBadge = (status: string) => {
-    const label = jobStatusLabel(status)
-    switch (status) {
-      case JOB_STATUS.PUBLISHED:
-      case JOB_STATUS.LEGACY_PENDING:
-      case JOB_STATUS.DRAFT:
-        return <Badge variant="secondary"><Clock className="h-3 w-3 mr-1" /> {label}</Badge>
-      case JOB_STATUS.MATCHED:
-        return <Badge className="bg-primary"><Sparkles className="h-3 w-3 mr-1" /> {label}</Badge>
-      case JOB_STATUS.SCHEDULED:
-      case JOB_STATUS.IN_PROGRESS:
-        return <Badge variant="outline" className="border-primary/50 text-primary">{label}</Badge>
-      case JOB_STATUS.COMPLETED:
-        return <Badge variant="outline" className="border-green-500 text-green-600"><CheckCircle className="h-3 w-3 mr-1" /> {label}</Badge>
-      case JOB_STATUS.CANCELLED:
-        return <Badge variant="destructive"><XCircle className="h-3 w-3 mr-1" /> {label}</Badge>
-      default:
-        return <Badge variant="outline">{label}</Badge>
     }
   }
 
@@ -197,9 +357,14 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
     }
   }
 
+  // Build a lookup: requestId → matched provider info
+  const providerByRequest = Object.fromEntries(
+    clientMatches.map(m => [m.request_id, m.profiles])
+  )
+
   return (
     <div className="space-y-8">
-      {/* Welcome Section */}
+      {/* Welcome */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-foreground">
@@ -222,14 +387,13 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
         {profile?.is_admin && (
           <Link href="/admin/queue">
             <Button variant="outline" className="border-amber-500 text-amber-700 hover:bg-amber-50">
-              <Shield className="mr-2 h-4 w-4" />
-              Open Admin Console
+              <Shield className="mr-2 h-4 w-4" /> Open Admin Console
             </Button>
           </Link>
         )}
       </div>
 
-      {/* Need verification video (e.g. signed up with email confirmation before recording) */}
+      {/* Verification alerts */}
       {profile?.verification_status === "pending" && !profile?.verification_video_path && (
         <Alert className="border-amber-500/40 bg-amber-500/5">
           <AlertCircle className="h-4 w-4 text-amber-600" />
@@ -241,14 +405,20 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
           </AlertDescription>
         </Alert>
       )}
-
-      {/* Verification in queue */}
       {profile?.verification_status === "pending" && profile?.verification_video_path && (
         <Alert className="border-primary/30 bg-primary/5">
           <Clock className="h-4 w-4 text-primary" />
           <AlertDescription className="text-foreground">
             Your verification is being reviewed. You can still explore the platform while we verify your account.
           </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Success message (e.g. after request submitted) */}
+      {success && (
+        <Alert className="border-green-500/30 bg-green-500/5">
+          <CheckCircle className="h-4 w-4 text-green-600" />
+          <AlertDescription className="text-green-600">{success}</AlertDescription>
         </Alert>
       )}
 
@@ -260,37 +430,25 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
           <TabsTrigger value="provider">Become Provider</TabsTrigger>
         </TabsList>
 
-        {/* Overview Tab */}
+        {/* ── Overview Tab ── */}
         <TabsContent value="overview" className="space-y-6">
           <div className="grid md:grid-cols-2 gap-6">
-            {/* Quick Actions */}
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">Quick Actions</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
-                <Button 
-                  onClick={() => handleTabChange("request")} 
-                  className="w-full justify-start"
-                  variant="outline"
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  Submit a New Request
+                <Button onClick={() => handleTabChange("request")} className="w-full justify-start" variant="outline">
+                  <Plus className="mr-2 h-4 w-4" /> Submit a New Request
                 </Button>
                 {!profile?.is_provider && (
-                  <Button 
-                    onClick={() => handleTabChange("provider")} 
-                    className="w-full justify-start"
-                    variant="outline"
-                  >
-                    <Briefcase className="mr-2 h-4 w-4" />
-                    Become a Provider
+                  <Button onClick={() => handleTabChange("provider")} className="w-full justify-start" variant="outline">
+                    <Briefcase className="mr-2 h-4 w-4" /> Become a Provider
                   </Button>
                 )}
               </CardContent>
             </Card>
 
-            {/* Stats */}
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">Your Activity</CardTitle>
@@ -312,12 +470,16 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
             </Card>
           </div>
 
-          {/* Recent Requests */}
+          {/* Provider's matched jobs */}
+          {profile?.is_provider && (
+            <ProviderJobsSection matchedJobs={matchedJobs} />
+          )}
+
+          {/* Client's requests */}
           <Card>
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
-                <FileText className="h-5 w-5" />
-                Your Requests
+                <FileText className="h-5 w-5" /> Your Requests
               </CardTitle>
               <CardDescription>Track the status of your submitted requests</CardDescription>
             </CardHeader>
@@ -326,134 +488,85 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
                 <div className="text-center py-8">
                   <p className="text-muted-foreground mb-4">You haven&apos;t submitted any requests yet</p>
                   <Button onClick={() => handleTabChange("request")}>
-                    <Plus className="mr-2 h-4 w-4" />
-                    Submit Your First Request
+                    <Plus className="mr-2 h-4 w-4" /> Submit Your First Request
                   </Button>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {localRequests.map((request) => (
-                    <div 
-                      key={request.id} 
-                      className="border border-border rounded-xl p-4 hover:border-primary/30 transition-colors"
-                    >
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1">
-                          <h3 className="font-semibold">{request.title}</h3>
-                          <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
-                            {request.description}
-                          </p>
-                          {request.city && (
-                            <p className="text-sm text-muted-foreground mt-2">City: {request.city}</p>
-                          )}
-                          {request.budget && (
-                            <p className="text-sm text-primary mt-2">Budget: {request.budget}</p>
-                          )}
+                  {localRequests.map((request) => {
+                    const effectiveStatus = requestStatuses[request.id] ?? request.status
+                    const matchedProvider = providerByRequest[request.id]
+                    const canComplete = effectiveStatus === JOB_STATUS.IN_PROGRESS
+
+                    return (
+                      <div
+                        key={request.id}
+                        className="border border-border rounded-xl p-4 hover:border-primary/30 transition-colors"
+                      >
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1">
+                            <h3 className="font-semibold">{request.title}</h3>
+                            <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
+                              {request.description}
+                            </p>
+                            {request.city && (
+                              <p className="text-sm text-muted-foreground mt-2">📍 {request.city}</p>
+                            )}
+                            {request.budget && (
+                              <p className="text-sm text-primary mt-2">💰 {request.budget}</p>
+                            )}
+                            {/* Matched provider info */}
+                            {matchedProvider && (
+                              <div className="mt-2 flex items-center gap-2 text-sm">
+                                <UserCheck className="h-3 w-3 text-primary" />
+                                <span className="font-medium text-primary">
+                                  {matchedProvider.full_name ?? "Provider assigned"}
+                                </span>
+                                {matchedProvider.provider_skills && (
+                                  <span className="text-muted-foreground">
+                                    · {matchedProvider.provider_skills}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                          <div className="flex flex-col items-end gap-2 shrink-0">
+                            {getStatusBadge(effectiveStatus)}
+                            <span className="text-xs text-muted-foreground">
+                              {formatRequestDate(request.created_at)}
+                            </span>
+                          </div>
                         </div>
-                        <div className="flex flex-col items-end gap-2">
-                          {getStatusBadge(request.status)}
-                          <span className="text-xs text-muted-foreground">
-                            {formatRequestDate(request.created_at)}
-                          </span>
-                        </div>
+
+                        {canComplete && (
+                          <div className="mt-3">
+                            <JobActionButton
+                              jobId={request.id}
+                              toStatus={JOB_STATUS.COMPLETED}
+                              label="Mark complete"
+                              icon={<CheckCircle className="h-3 w-3 mr-1" />}
+                              onSuccess={handleClientTransition}
+                            />
+                          </div>
+                        )}
                       </div>
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
             </CardContent>
           </Card>
         </TabsContent>
 
-        {/* Submit Request Tab */}
+        {/* ── Submit Request Tab — wizard ── */}
         <TabsContent value="request">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Plus className="h-5 w-5" />
-                Submit a Request
-              </CardTitle>
-              <CardDescription>
-                Tell us what you need help with. We&apos;ll match you with a trusted provider from our community.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {error && (
-                <Alert variant="destructive" className="mb-4">
-                  <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              )}
-              {success && (
-                <Alert className="mb-4 border-green-500/30 bg-green-500/5">
-                  <CheckCircle className="h-4 w-4 text-green-600" />
-                  <AlertDescription className="text-green-600">{success}</AlertDescription>
-                </Alert>
-              )}
-
-              <form onSubmit={handleSubmitRequest} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="requestTitle">What do you need help with?</Label>
-                  <Input
-                    id="requestTitle"
-                    placeholder="e.g., Website design, Legal advice, Photography..."
-                    value={requestTitle}
-                    onChange={(e) => setRequestTitle(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="requestDescription">Describe your request in detail</Label>
-                  <Textarea
-                    id="requestDescription"
-                    placeholder="Tell us more about what you need, any specific requirements, timeline, etc."
-                    value={requestDescription}
-                    onChange={(e) => setRequestDescription(e.target.value)}
-                    className="min-h-32"
-                    required
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="requestCity">City</Label>
-                  <Input
-                    id="requestCity"
-                    placeholder="Where do you need this service?"
-                    value={requestCity}
-                    onChange={(e) => setRequestCity(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="requestBudget">Budget (optional)</Label>
-                  <Input
-                    id="requestBudget"
-                    placeholder="e.g., $50-100, Negotiable, etc."
-                    value={requestBudget}
-                    onChange={(e) => setRequestBudget(e.target.value)}
-                  />
-                </div>
-
-                <Button type="submit" className="w-full" disabled={isSubmitting}>
-                  {isSubmitting ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Submitting...
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Submit Request
-                    </>
-                  )}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
+          <JobRequestFlow
+            userId={user.id}
+            onComplete={handleRequestSubmitted}
+          />
         </TabsContent>
 
-        {/* Become Provider Tab */}
+        {/* ── Become Provider Tab ── */}
         <TabsContent value="provider">
           <Card>
             <CardHeader>
@@ -462,22 +575,15 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
                 {profile?.is_provider ? "Your Provider Profile" : "Become a Provider"}
               </CardTitle>
               <CardDescription>
-                {profile?.is_provider 
+                {profile?.is_provider
                   ? "Update your provider profile and skills"
-                  : "Share your skills and help other women in our community"
-                }
+                  : "Share your skills and help other women in our community"}
               </CardDescription>
             </CardHeader>
             <CardContent>
               {error && (
                 <Alert variant="destructive" className="mb-4">
                   <AlertDescription>{error}</AlertDescription>
-                </Alert>
-              )}
-              {success && (
-                <Alert className="mb-4 border-green-500/30 bg-green-500/5">
-                  <CheckCircle className="h-4 w-4 text-green-600" />
-                  <AlertDescription className="text-green-600">{success}</AlertDescription>
                 </Alert>
               )}
 
@@ -518,20 +624,11 @@ export function DashboardContent({ user, profile, requests }: DashboardContentPr
 
                 <Button type="submit" className="w-full" disabled={isSubmitting}>
                   {isSubmitting ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Saving...
-                    </>
+                    <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Saving...</>
                   ) : profile?.is_provider ? (
-                    <>
-                      <CheckCircle className="mr-2 h-4 w-4" />
-                      Update Profile
-                    </>
+                    <><CheckCircle className="mr-2 h-4 w-4" /> Update Profile</>
                   ) : (
-                    <>
-                      <Briefcase className="mr-2 h-4 w-4" />
-                      Register as Provider
-                    </>
+                    <><Briefcase className="mr-2 h-4 w-4" /> Register as Provider</>
                   )}
                 </Button>
               </form>
