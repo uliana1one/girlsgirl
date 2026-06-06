@@ -14,13 +14,14 @@
 --   2. Decided on a WEBHOOK_SECRET and set the same value on the backend env.
 --
 -- Usage:
---   1. Set the two config values once (only needed on first install or secret rotation):
---        ALTER DATABASE postgres SET app.backend_url   = 'https://your-backend.vercel.app';
---        ALTER DATABASE postgres SET app.webhook_secret = 'your-secret';
---      Run those two lines in the SQL Editor, then disconnect and reconnect.
---   2. Run this file (DROP + CREATE is safe to repeat). It reads the values from
---      the database config at call time — no secrets are embedded in this file.
---   - Re-run any time you redeploy (triggers are dropped and recreated safely).
+--   1. In the Supabase SQL Editor, open this file and use browser Find & Replace
+--      (Cmd+H / Ctrl+H) to substitute the two placeholders before running:
+--        __BACKEND_URL__      →  https://your-backend.vercel.app  (no trailing slash)
+--        __WEBHOOK_SECRET__   →  same value as the backend WEBHOOK_SECRET env var
+--   2. Click Run.  Re-run any time you redeploy — DROP + CREATE is safe.
+--
+--   The substituted values are compiled into the function bodies inside the database
+--   and are never stored in this file, so no secrets end up in git.
 --
 -- Re-running this file is safe; triggers and functions are dropped first.
 --
@@ -68,12 +69,12 @@ begin
   );
   begin
     perform net.http_post(
-      current_setting('app.backend_url') || '/webhooks/request',
+      '__BACKEND_URL__/webhooks/request',
       payload,
       '{}'::jsonb,
       jsonb_build_object(
         'Content-Type', 'application/json',
-        'x-webhook-secret', current_setting('app.webhook_secret')
+        'x-webhook-secret', '__WEBHOOK_SECRET__'
       ),
       5000
     );
@@ -110,12 +111,12 @@ begin
   );
   begin
     perform net.http_post(
-      current_setting('app.backend_url') || '/webhooks/profile-insert',
+      '__BACKEND_URL__/webhooks/profile-insert',
       payload,
       '{}'::jsonb,
       jsonb_build_object(
         'Content-Type', 'application/json',
-        'x-webhook-secret', current_setting('app.webhook_secret')
+        'x-webhook-secret', '__WEBHOOK_SECRET__'
       ),
       5000
     );
@@ -152,12 +153,12 @@ begin
   );
   begin
     perform net.http_post(
-      current_setting('app.backend_url') || '/webhooks/profile',
+      '__BACKEND_URL__/webhooks/profile',
       payload,
       '{}'::jsonb,
       jsonb_build_object(
         'Content-Type', 'application/json',
-        'x-webhook-secret', current_setting('app.webhook_secret')
+        'x-webhook-secret', '__WEBHOOK_SECRET__'
       ),
       5000
     );
