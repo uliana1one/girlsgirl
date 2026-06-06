@@ -24,7 +24,7 @@ export default async function DashboardPage({
 
   const { data: requests } = await supabase
     .from("requests")
-    .select("id, title, description, city, budget, status, created_at, photos")
+    .select("id, title, description, city, budget, status, created_at")
     .eq("user_id", user.id)
     .order("created_at", { ascending: false })
 

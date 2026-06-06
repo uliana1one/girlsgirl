@@ -133,7 +133,7 @@ export function JobRequestFlowController({
           city: state.location?.city ?? null,
           ...(preferredProviderId ? { preferred_provider_id: preferredProviderId } : {}),
         })
-        .select("id, title, description, city, budget, status, created_at, photos")
+        .select("id, title, description, city, budget, status, created_at")
         .single()
 
       if (insertError || !newRequest) {
