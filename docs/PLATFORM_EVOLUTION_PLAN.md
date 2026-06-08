@@ -11,15 +11,15 @@
 | 2a+ | 15 trades categories, emoji removal, bug fixes, browsing space (/browse) | ✅ Done | Merged from `feature/browsing-space` |
 | 2a++ | data validation on entry ie zip is numbers only and only x symbols, neighborhoods dropdown, etc | TODO | ASAP |
 | 2b | Automated offers, Inngest pipeline, ProfessionalMatchesStep (wizard step 6) | ⏳ Pending | Start when admin matching is the bottleneck (20+ active users) |
-| 2c | SEO optimisation | 🔄 In progress | Branch: `feature/seo-updates` |
-| 2c.1 | `robots.ts` — block auth/admin/dashboard, allow public pages | 🔄 In progress | |
-| 2c.2 | `sitemap.ts` — enumerate all public pages including blog | 🔄 In progress | |
-| 2c.3 | Homepage metadata: title, description, OpenGraph, Twitter card | 🔄 In progress | |
-| 2c.4 | Noindex on auth/private pages (dashboard, browse, login, sign-up, etc.) | 🔄 In progress | |
-| 2c.5 | Full metadata + OG on policy pages (terms, privacy, cookies, accessibility) | 🔄 In progress | |
-| 2c.6 | JSON-LD structured data on homepage (Organization + Service schema) | 🔄 In progress | |
-| 2c.7 | Re-enable Next.js image optimization (remove `unoptimized: true`) | 🔄 In progress | |
-| 2c.8 | Blog section (`/blog`) — MDX-based articles, individual post pages, sitemap entries | 🔄 In progress | |
+| 2c | SEO optimisation | ✅ Done | Merged from `feature/seo-updates` |
+| 2c.1 | `robots.ts` — block auth/admin/dashboard, allow public pages | ✅ Done | |
+| 2c.2 | `sitemap.ts` — enumerate all public pages including blog | ✅ Done | |
+| 2c.3 | Homepage metadata: title, description, OpenGraph, Twitter card | ✅ Done | |
+| 2c.4 | Noindex on auth/private pages (dashboard, browse, login, sign-up, etc.) | ✅ Done | |
+| 2c.5 | Full metadata + OG on policy pages (terms, privacy, cookies, accessibility) | ✅ Done | |
+| 2c.6 | JSON-LD structured data on homepage (Organization + Service schema) | ✅ Done | |
+| 2c.7 | Re-enable Next.js image optimization (remove `unoptimized: true`) | ✅ Done | |
+| 2c.8 | Blog section (`/blog`) — MDX-based articles, individual post pages, sitemap entries | ✅ Done | |
 | 2d | administrator page fixes: should be able to assign jobs, validate users, and add texts to website| TODO | ASAP |
 | 3 | In-app messaging, MessageThread, wizard step 7 | TODO | Before launch, to prevent people from going off the platform |
 | 4 | Scheduling & availability (appointments, conflict detection) | ⏳ Pending | Start when providers have 3+ concurrent jobs |
