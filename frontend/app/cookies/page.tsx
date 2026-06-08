@@ -1,5 +1,7 @@
-import Link from "next/link"
 import { Metadata } from "next"
+import { createClient } from "@/lib/supabase/server"
+import { Navbar } from "@/components/navbar"
+import { Breadcrumb } from "@/components/breadcrumb"
 
 export const metadata: Metadata = {
   title: "Cookie Policy",
@@ -11,10 +13,15 @@ export const metadata: Metadata = {
 
 const EFFECTIVE_DATE = "June 5, 2026"
 
-export default function CookiesPage() {
+export default async function CookiesPage() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-3xl mx-auto px-4 py-12 space-y-8">
+    <div className="min-h-screen flex flex-col bg-background">
+      <Navbar user={user} />
+      <div className="max-w-3xl mx-auto w-full px-4 py-12 space-y-8">
+        <Breadcrumb items={[{ label: "Cookie Policy" }]} />
         <div>
           <h1 className="text-3xl font-bold text-foreground">Cookie Policy</h1>
           <p className="text-sm text-muted-foreground mt-2">Effective date: {EFFECTIVE_DATE}</p>
@@ -101,12 +108,6 @@ export default function CookiesPage() {
           </p>
         </section>
 
-        <div className="border-t border-border pt-6 text-sm text-muted-foreground flex gap-4 flex-wrap">
-          <Link href="/terms" className="hover:text-foreground">Terms &amp; Conditions</Link>
-          <Link href="/privacy" className="hover:text-foreground">Privacy Policy</Link>
-          <Link href="/accessibility" className="hover:text-foreground">Accessibility</Link>
-          <Link href="/" className="hover:text-foreground">← Home</Link>
-        </div>
       </div>
     </div>
   )

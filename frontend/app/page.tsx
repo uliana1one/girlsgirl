@@ -186,20 +186,6 @@ export default async function Home() {
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-border py-8 font-sans">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-            <p className="text-muted-foreground text-sm">
-              Girl&apos;s Girl - Women Supporting Women
-            </p>
-            <p className="text-muted-foreground text-sm">
-              Have feedback? email the founder at <a href="mailto:zawulyana@gmail.com" className="text-primary hover:underline font-medium">zawulyana@gmail.com</a>.
-            </p> 
-          </div>
-        </div>
-      </footer>
-
       <FeedbackWidget />
     </div>
   )

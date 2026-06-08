@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { Navbar } from "@/components/navbar"
 import { FeedbackWidget } from "@/components/feedback-widget"
 import { BrowsingSpaceContent } from "@/components/browse/BrowsingSpaceContent"
+import { Breadcrumb } from "@/components/breadcrumb"
 
 export const metadata: Metadata = {
   title: "Browse",
@@ -46,6 +47,9 @@ export default async function BrowsePage() {
       <Navbar user={user} />
 
       <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-4">
+          <Breadcrumb items={[{ label: "Browse" }]} />
+        </div>
         <BrowsingSpaceContent
           userId={user.id}
           isProvider={profile?.is_provider ?? false}

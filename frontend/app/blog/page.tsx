@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { Navbar } from "@/components/navbar"
 import { getAllPostMeta } from "@/lib/blog"
 import { ArrowRight, CalendarDays, User } from "lucide-react"
+import { Breadcrumb } from "@/components/breadcrumb"
 
 export const metadata: Metadata = {
   title: "Blog",
@@ -36,6 +37,7 @@ export default async function BlogPage() {
       <Navbar user={user} />
 
       <main className="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
+        <Breadcrumb items={[{ label: "Blog" }]} />
         <div className="mb-10">
           <h1 className="text-4xl font-bold text-foreground">Blog</h1>
           <p className="text-muted-foreground mt-2 text-lg">

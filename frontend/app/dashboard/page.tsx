@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server"
 import { Navbar } from "@/components/navbar"
 import { FeedbackWidget } from "@/components/feedback-widget"
 import { DashboardContent, type MatchedJob, type ClientMatch } from "@/components/dashboard-content"
+import { Breadcrumb } from "@/components/breadcrumb"
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -79,6 +80,9 @@ export default async function DashboardPage({
       <Navbar user={user} />
 
       <main className="flex-1 max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-4">
+          <Breadcrumb items={[{ label: "Dashboard" }]} />
+        </div>
         <DashboardContent
           user={user}
           profile={profile}

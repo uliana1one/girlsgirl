@@ -1,10 +1,10 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
 import { Navbar } from "@/components/navbar"
 import { getAllPostMeta, getPost } from "@/lib/blog"
-import { ArrowLeft, CalendarDays, User } from "lucide-react"
+import { CalendarDays, User } from "lucide-react"
+import { Breadcrumb } from "@/components/breadcrumb"
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -73,14 +73,9 @@ export default async function BlogPostPage({ params }: Props) {
       <Navbar user={user} />
 
       <main className="flex-1 max-w-2xl mx-auto w-full px-4 sm:px-6 py-12">
-        <Link
-          href="/blog"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-8"
-        >
-          <ArrowLeft className="h-3 w-3" /> All posts
-        </Link>
+        <Breadcrumb items={[{ label: "Blog", href: "/blog" }, { label: post.title }]} />
 
-        <article>
+        <article className="mt-8">
           <header className="mb-8">
             <h1 className="text-3xl sm:text-4xl font-bold text-foreground leading-tight">
               {post.title}

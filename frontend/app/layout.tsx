@@ -86,13 +86,21 @@ export default function RootLayout({
     >
       <body className="font-sans antialiased bg-background">
         {children}
-        <footer className="border-t border-border mt-auto py-4 px-4">
-          <div className="max-w-6xl mx-auto flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted-foreground justify-center">
-            <Link href="/blog" className="hover:text-foreground">Blog</Link>
-            <Link href="/terms" className="hover:text-foreground">Terms &amp; Conditions</Link>
-            <Link href="/privacy" className="hover:text-foreground">Privacy Policy</Link>
-            <Link href="/cookies" className="hover:text-foreground">Cookie Policy</Link>
-            <Link href="/accessibility" className="hover:text-foreground">Accessibility</Link>
+        <footer className="border-t border-border mt-auto py-6 px-4">
+          <div className="max-w-6xl mx-auto flex flex-col items-center gap-3 text-xs text-muted-foreground">
+            <div className="flex flex-wrap gap-x-6 gap-y-2 justify-center">
+              <Link href="/blog" className="hover:text-foreground">Blog</Link>
+              <Link href="/terms" className="hover:text-foreground">Terms &amp; Conditions</Link>
+              <Link href="/privacy" className="hover:text-foreground">Privacy Policy</Link>
+              <Link href="/cookies" className="hover:text-foreground">Cookie Policy</Link>
+              <Link href="/accessibility" className="hover:text-foreground">Accessibility</Link>
+            </div>
+            <p>
+              Girl&apos;s Girl · Women Supporting Women ·{" "}
+              <a href="mailto:zawulyana@gmail.com" className="hover:text-foreground">
+                zawulyana@gmail.com
+              </a>
+            </p>
           </div>
         </footer>
         <CookieConsentBanner />
