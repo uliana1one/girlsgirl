@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/server"
@@ -7,12 +8,72 @@ import { TrackOnMount } from "@/components/track-on-mount"
 import { LANDING_VIEW } from "@/lib/analytics-events"
 import { Heart, Shield, Users, ArrowRight, Sparkles } from "lucide-react"
 
+export const metadata: Metadata = {
+  title: "Girl's Girl — Hire Trusted Female Professionals",
+  description:
+    "Connect with verified female professionals for cleaning, plumbing, electrical work, carpentry, and more. A safe, women-only marketplace built on trust.",
+  openGraph: {
+    title: "Girl's Girl — Hire Trusted Female Professionals",
+    description:
+      "Connect with verified female professionals for cleaning, plumbing, electrical work, carpentry, and more. A safe, women-only marketplace built on trust.",
+    url: "/",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Girl's Girl — Hire Trusted Female Professionals",
+    description:
+      "Connect with verified female professionals for cleaning, plumbing, electrical work, carpentry, and more.",
+  },
+  alternates: {
+    canonical: "/",
+  },
+}
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      name: "Girl's Girl",
+      url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://girlsgirl.vercel.app",
+      description:
+        "A safe, verified women-only services marketplace connecting clients with trusted female professionals.",
+      foundingDate: "2026",
+      sameAs: [],
+    },
+    {
+      "@type": "Service",
+      name: "Girl's Girl Services Marketplace",
+      provider: { "@type": "Organization", name: "Girl's Girl" },
+      description:
+        "Book verified female professionals for home services, trades, professional services, and more.",
+      areaServed: "US",
+      serviceType: [
+        "Cleaning",
+        "Plumbing",
+        "Electrical",
+        "Carpentry",
+        "Painting",
+        "Landscaping",
+        "Locksmith",
+        "Appliance Repair",
+        "Professional Services",
+      ],
+    },
+  ],
+}
+
 export default async function Home() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
   return (
     <div className="min-h-screen flex flex-col">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <TrackOnMount event={LANDING_VIEW} />
       <Navbar user={user} />
       

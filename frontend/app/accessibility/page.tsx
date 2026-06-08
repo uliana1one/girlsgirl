@@ -2,7 +2,11 @@ import Link from "next/link"
 import { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Accessibility — Girl's Girl",
+  title: "Accessibility",
+  description:
+    "Girl's Girl accessibility statement: our WCAG 2.1 AA commitment, what we've done, known limitations, and how to report an issue.",
+  alternates: { canonical: "/accessibility" },
+  openGraph: { title: "Accessibility — Girl's Girl", description: "Our WCAG 2.1 AA accessibility commitment." },
 }
 
 const REVIEW_DATE = "June 5, 2026"

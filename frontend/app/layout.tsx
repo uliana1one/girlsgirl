@@ -36,11 +36,42 @@ const poppins = Poppins({
   variable: '--font-poppins',
 })
 
+const SITE_NAME = "Girl's Girl"
+const DEFAULT_TITLE = "Girl's Girl — Women's Services Platform"
+const DEFAULT_DESCRIPTION =
+  "A safe, verified women-only platform to request and provide services. Hire trusted female professionals for cleaning, plumbing, electrical work, and more."
+
 export const metadata: Metadata = {
   metadataBase: metadataBaseUrl(),
-  title: "Girl's Girl - Any task done by women, for women",
-  description: 'A platform exclusively for women to request and provide services to each other',
-  generator: 'v0.app',
+  title: {
+    default: DEFAULT_TITLE,
+    template: `%s — ${SITE_NAME}`,
+  },
+  description: DEFAULT_DESCRIPTION,
+  keywords: [
+    "women services platform",
+    "female professionals",
+    "women only marketplace",
+    "hire women",
+    "women supporting women",
+    "verified female providers",
+  ],
+  authors: [{ name: SITE_NAME }],
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 }
 
 export default function RootLayout({
@@ -57,6 +88,7 @@ export default function RootLayout({
         {children}
         <footer className="border-t border-border mt-auto py-4 px-4">
           <div className="max-w-6xl mx-auto flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted-foreground justify-center">
+            <Link href="/blog" className="hover:text-foreground">Blog</Link>
             <Link href="/terms" className="hover:text-foreground">Terms &amp; Conditions</Link>
             <Link href="/privacy" className="hover:text-foreground">Privacy Policy</Link>
             <Link href="/cookies" className="hover:text-foreground">Cookie Policy</Link>
