@@ -1,8 +1,14 @@
+import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { Navbar } from "@/components/navbar"
 import { FeedbackWidget } from "@/components/feedback-widget"
 import { BrowsingSpaceContent } from "@/components/browse/BrowsingSpaceContent"
+
+export const metadata: Metadata = {
+  title: "Browse",
+  robots: { index: false, follow: false },
+}
 
 export default async function BrowsePage() {
   const supabase = await createClient()

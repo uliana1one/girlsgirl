@@ -2,7 +2,11 @@ import Link from "next/link"
 import { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Terms & Conditions — Girl's Girl",
+  title: "Terms & Conditions",
+  description:
+    "Read the Terms & Conditions governing use of the Girl's Girl platform — eligibility, acceptable use, provider obligations, and your rights.",
+  alternates: { canonical: "/terms" },
+  openGraph: { title: "Terms & Conditions — Girl's Girl", description: "Platform terms governing membership and use." },
 }
 
 const EFFECTIVE_DATE = "June 5, 2026"

@@ -2,7 +2,11 @@ import Link from "next/link"
 import { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Cookie Policy — Girl's Girl",
+  title: "Cookie Policy",
+  description:
+    "Girl's Girl cookie policy: what cookies we use, why, and how to control them. Covers authentication, analytics, and consent cookies.",
+  alternates: { canonical: "/cookies" },
+  openGraph: { title: "Cookie Policy — Girl's Girl", description: "What cookies we use and how to control them." },
 }
 
 const EFFECTIVE_DATE = "June 5, 2026"
