@@ -457,7 +457,7 @@ export function DashboardContent({
           </div>
         </div>
         {profile?.is_admin && (
-          <Link href="/admin/queue">
+          <Link href="/admin">
             <Button variant="outline" className="border-amber-500 text-amber-700 hover:bg-amber-50">
               <Shield className="mr-2 h-4 w-4" /> Open Admin Console
             </Button>
