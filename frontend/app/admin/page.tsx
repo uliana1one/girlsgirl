@@ -144,7 +144,7 @@ export default async function AdminPage({
   // ── Fetch all data (RLS policies in 0020 grant is_admin() users full access) ─
 
   const [pendingRes, allUsersRes, requestsRes, providersRes, contentRes, analyticsRes, blogRes] =
-    await Promise.all([
+    await Promise.allSettled([
       supabase
         .from("profiles")
         .select("id, full_name, verification_words, verification_video_path, created_at")
@@ -174,13 +174,18 @@ export default async function AdminPage({
         .order("created_at", { ascending: false }),
     ])
 
-  const pending = pendingRes.data ?? []
-  const allUsers = allUsersRes.data ?? []
-  const requests = requestsRes.data ?? []
-  const providers = providersRes.data ?? []
-  const contentRows = (contentRes.data ?? []) as { key: string; value: string }[]
-  const totalEvents = analyticsRes.count ?? 0
-  const blogPosts = (blogRes.data ?? []) as {
+  const r = <T,>(res: PromiseSettledResult<{ data: T | null; error: unknown }>) =>
+    res.status === "fulfilled" ? res.value : { data: null, error: res.reason }
+  const rCount = (res: PromiseSettledResult<{ count: number | null; error: unknown }>) =>
+    res.status === "fulfilled" ? res.value : { count: null, error: res.reason }
+
+  const pending    = r(pendingRes).data    ?? []
+  const allUsers   = r(allUsersRes).data   ?? []
+  const requests   = r(requestsRes).data   ?? []
+  const providers  = r(providersRes).data  ?? []
+  const contentRows = (r(contentRes).data  ?? []) as { key: string; value: string }[]
+  const totalEvents = rCount(analyticsRes as PromiseSettledResult<{ count: number | null; error: unknown }>).count ?? 0
+  const blogPosts  = (r(blogRes).data      ?? []) as {
     id: string; slug: string; title: string; description: string
     author: string; content: string; published: boolean
     published_at: string | null; created_at: string
@@ -188,9 +193,9 @@ export default async function AdminPage({
   const blogEditPost = blogEditId ? blogPosts.find((p) => p.id === blogEditId) ?? null : null
 
   // Surface query errors so misconfiguration is visible rather than silent empty tables
-  const usersError = pendingRes.error ?? allUsersRes.error
-  const requestsError = requestsRes.error
-  const contentError = contentRes.error
+  const usersError   = r(pendingRes).error ?? r(allUsersRes).error
+  const requestsError = r(requestsRes).error
+  const contentError  = r(contentRes).error
 
   // Generate signed video URLs for pending profiles
   const pendingWithVideos = await Promise.all(
