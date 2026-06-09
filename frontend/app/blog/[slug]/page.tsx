@@ -2,16 +2,12 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { createClient } from "@/lib/supabase/server"
 import { Navbar } from "@/components/navbar"
-import { getAllPostMeta, getPost } from "@/lib/blog"
+import { getPost } from "@/lib/blog"
 import { CalendarDays, User } from "lucide-react"
 import { Breadcrumb } from "@/components/breadcrumb"
 
 interface Props {
   params: Promise<{ slug: string }>
-}
-
-export async function generateStaticParams() {
-  return getAllPostMeta().map((p) => ({ slug: p.slug }))
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

@@ -1,66 +1,54 @@
-import fs from "fs"
-import path from "path"
-import matter from "gray-matter"
-import { marked } from "marked"
+import { createClient } from "@/lib/supabase/server"
 
 export interface PostMeta {
+  id: string
   slug: string
   title: string
   description: string
   date: string
   author: string
+  published: boolean
 }
 
 export interface Post extends PostMeta {
   html: string
 }
 
-const BLOG_DIR = path.join(process.cwd(), "content", "blog")
-
-export function getAllPostMeta(): PostMeta[] {
-  if (!fs.existsSync(BLOG_DIR)) return []
-
-  return fs
-    .readdirSync(BLOG_DIR)
-    .filter((f) => f.endsWith(".md") || f.endsWith(".mdx"))
-    .map((filename) => {
-      const raw = fs.readFileSync(path.join(BLOG_DIR, filename), "utf8")
-      const { data } = matter(raw)
-      return {
-        slug: data.slug ?? filename.replace(/\.mdx?$/, ""),
-        title: data.title ?? "",
-        description: data.description ?? "",
-        date: data.date ?? "",
-        author: data.author ?? "",
-      } satisfies PostMeta
-    })
-    .sort((a, b) => (a.date < b.date ? 1 : -1))
+export async function getAllPostMeta(): Promise<PostMeta[]> {
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from("blog_posts")
+    .select("id, slug, title, description, published_at, created_at, author, published")
+    .eq("published", true)
+    .order("published_at", { ascending: false })
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    slug: r.slug,
+    title: r.title,
+    description: r.description,
+    date: r.published_at ?? r.created_at ?? "",
+    author: r.author,
+    published: r.published,
+  }))
 }
 
 export async function getPost(slug: string): Promise<Post | null> {
-  if (!fs.existsSync(BLOG_DIR)) return null
-
-  const files = fs.readdirSync(BLOG_DIR).filter(
-    (f) => f.endsWith(".md") || f.endsWith(".mdx"),
-  )
-
-  for (const filename of files) {
-    const raw = fs.readFileSync(path.join(BLOG_DIR, filename), "utf8")
-    const { data, content } = matter(raw)
-    const postSlug = data.slug ?? filename.replace(/\.mdx?$/, "")
-
-    if (postSlug === slug) {
-      const html = await marked(content)
-      return {
-        slug: postSlug,
-        title: data.title ?? "",
-        description: data.description ?? "",
-        date: data.date ?? "",
-        author: data.author ?? "",
-        html,
-      }
-    }
+  const supabase = await createClient()
+  const { data } = await supabase
+    .from("blog_posts")
+    .select("*")
+    .eq("slug", slug)
+    .eq("published", true)
+    .single()
+  if (!data) return null
+  return {
+    id: data.id,
+    slug: data.slug,
+    title: data.title,
+    description: data.description,
+    date: data.published_at ?? data.created_at ?? "",
+    author: data.author,
+    published: data.published,
+    html: data.content,
   }
-
-  return null
 }

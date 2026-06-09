@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server"
 import { Navbar } from "@/components/navbar"
 import { Breadcrumb } from "@/components/breadcrumb"
 import { Button } from "@/components/ui/button"
-import { approveUser, rejectUser, assignProvider, upsertContent } from "./actions"
+import { approveUser, rejectUser, assignProvider, upsertContent, createPost, updatePost, deletePost } from "./actions"
 import {
   Shield,
   Users,
@@ -18,6 +18,12 @@ import {
   MapPin,
   DollarSign,
   CalendarDays,
+  BookOpen,
+  PlusCircle,
+  Pencil,
+  Trash2,
+  Globe,
+  EyeOff,
 } from "lucide-react"
 
 export const metadata: Metadata = {
@@ -114,7 +120,7 @@ function TabLink({
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>
+  searchParams: Promise<{ tab?: string; blog_mode?: string; blog_edit?: string }>
 }) {
   // Auth
   const supabase = await createClient()
@@ -132,10 +138,12 @@ export default async function AdminPage({
 
   const params = await searchParams
   const tab = params.tab ?? "users"
+  const blogMode = params.blog_mode
+  const blogEditId = params.blog_edit
 
   // ── Fetch all data (RLS policies in 0020 grant is_admin() users full access) ─
 
-  const [pendingRes, allUsersRes, requestsRes, providersRes, contentRes, analyticsRes] =
+  const [pendingRes, allUsersRes, requestsRes, providersRes, contentRes, analyticsRes, blogRes] =
     await Promise.all([
       supabase
         .from("profiles")
@@ -158,16 +166,26 @@ export default async function AdminPage({
         .eq("is_provider", true)
         .eq("verification_status", "verified")
         .order("full_name", { ascending: true }),
-      supabase.from("site_content").select("key, value").order("key"),
+      supabase.from("site_content").select("key, value"),
       supabase.from("analytics_events").select("event_name", { count: "exact", head: true }),
+      supabase
+        .from("blog_posts")
+        .select("id, slug, title, description, author, content, published, published_at, created_at")
+        .order("created_at", { ascending: false }),
     ])
 
   const pending = pendingRes.data ?? []
   const allUsers = allUsersRes.data ?? []
   const requests = requestsRes.data ?? []
   const providers = providersRes.data ?? []
-  const contentRows = contentRes.data ?? []
+  const contentRows = (contentRes.data ?? []) as { key: string; value: string }[]
   const totalEvents = analyticsRes.count ?? 0
+  const blogPosts = (blogRes.data ?? []) as {
+    id: string; slug: string; title: string; description: string
+    author: string; content: string; published: boolean
+    published_at: string | null; created_at: string
+  }[]
+  const blogEditPost = blogEditId ? blogPosts.find((p) => p.id === blogEditId) ?? null : null
 
   // Surface query errors so misconfiguration is visible rather than silent empty tables
   const usersError = pendingRes.error ?? allUsersRes.error
@@ -216,6 +234,9 @@ export default async function AdminPage({
           </TabLink>
           <TabLink href="/admin?tab=content" active={tab === "content"}>
             <Type className="h-4 w-4" /> Content
+          </TabLink>
+          <TabLink href="/admin?tab=blog" active={tab === "blog"} badge={blogPosts.filter(p => !p.published).length || undefined}>
+            <BookOpen className="h-4 w-4" /> Blog
           </TabLink>
         </div>
 
@@ -440,6 +461,153 @@ export default async function AdminPage({
                   </form>
                 </div>
               ))
+            )}
+          </div>
+        )}
+
+        {/* ── Blog tab ──────────────────────────────────────────────────────── */}
+        {tab === "blog" && (
+          <div className="space-y-6 max-w-3xl">
+            {/* New post form */}
+            {blogMode === "new" && (
+              <div className="border border-border rounded-xl p-6 bg-card space-y-4">
+                <h2 className="font-semibold text-foreground">New post</h2>
+                <form action={createPost} className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-muted-foreground">Title</label>
+                      <input name="title" required className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background" />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-muted-foreground">Slug <span className="text-muted-foreground/60">(url-safe, e.g. my-first-post)</span></label>
+                      <input name="slug" required pattern="[a-z0-9\-]+" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-mono" />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-medium text-muted-foreground">Description <span className="text-muted-foreground/60">(shown in listing)</span></label>
+                    <textarea name="description" rows={2} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background resize-y" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-medium text-muted-foreground">Author</label>
+                    <input name="author" defaultValue="Girl's Girl" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-medium text-muted-foreground">Content <span className="text-muted-foreground/60">(HTML markup)</span></label>
+                    <textarea name="content" rows={16} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-mono resize-y" placeholder="<p>Your content here...</p>" />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <label className="flex items-center gap-2 text-sm cursor-pointer">
+                      <input type="checkbox" name="published" value="1" className="rounded" />
+                      Publish immediately
+                    </label>
+                    <div className="flex gap-2">
+                      <Link href="/admin?tab=blog">
+                        <Button type="button" variant="outline" size="sm">Cancel</Button>
+                      </Link>
+                      <Button type="submit" size="sm">
+                        <PlusCircle className="h-3.5 w-3.5 mr-1.5" /> Create post
+                      </Button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {/* Edit form */}
+            {blogEditPost && blogMode !== "new" && (
+              <div className="border border-border rounded-xl p-6 bg-card space-y-4">
+                <h2 className="font-semibold text-foreground">Edit post</h2>
+                <form action={updatePost} className="space-y-4">
+                  <input type="hidden" name="id" value={blogEditPost.id} />
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-muted-foreground">Title</label>
+                      <input name="title" required defaultValue={blogEditPost.title} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background" />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-muted-foreground">Slug</label>
+                      <input name="slug" required defaultValue={blogEditPost.slug} pattern="[a-z0-9\-]+" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-mono" />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-medium text-muted-foreground">Description</label>
+                    <textarea name="description" rows={2} defaultValue={blogEditPost.description} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background resize-y" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-medium text-muted-foreground">Author</label>
+                    <input name="author" defaultValue={blogEditPost.author} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background" />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs font-medium text-muted-foreground">Content <span className="text-muted-foreground/60">(HTML markup)</span></label>
+                    <textarea name="content" rows={20} defaultValue={blogEditPost.content} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-mono resize-y" />
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <label className="flex items-center gap-2 text-sm cursor-pointer">
+                      <input type="checkbox" name="published" value="1" defaultChecked={blogEditPost.published} className="rounded" />
+                      Published
+                    </label>
+                    <div className="flex gap-2">
+                      <Link href="/admin?tab=blog">
+                        <Button type="button" variant="outline" size="sm">Cancel</Button>
+                      </Link>
+                      <Button type="submit" size="sm">
+                        <FileText className="h-3.5 w-3.5 mr-1.5" /> Save changes
+                      </Button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {/* Post list */}
+            {!blogMode && !blogEditId && (
+              <>
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-muted-foreground">{blogPosts.length} post{blogPosts.length !== 1 ? "s" : ""}</p>
+                  <Link href="/admin?tab=blog&blog_mode=new">
+                    <Button size="sm"><PlusCircle className="h-3.5 w-3.5 mr-1.5" /> New post</Button>
+                  </Link>
+                </div>
+                {blogPosts.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">No posts yet.</p>
+                ) : (
+                  <div className="space-y-3">
+                    {blogPosts.map((post) => (
+                      <div key={post.id} className="border border-border rounded-xl p-4 bg-card flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-medium text-sm text-foreground truncate">{post.title}</span>
+                            {post.published
+                              ? <span className="flex items-center gap-1 text-xs text-green-600 bg-green-50 px-1.5 py-0.5 rounded-full"><Globe className="h-3 w-3" /> Published</span>
+                              : <span className="flex items-center gap-1 text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full"><EyeOff className="h-3 w-3" /> Draft</span>
+                            }
+                          </div>
+                          <p className="text-xs text-muted-foreground font-mono mt-0.5">/blog/{post.slug}</p>
+                          {post.description && <p className="text-xs text-muted-foreground mt-1 line-clamp-1">{post.description}</p>}
+                        </div>
+                        <div className="flex gap-2 shrink-0">
+                          <Link href={`/admin?tab=blog&blog_edit=${post.id}`}>
+                            <Button variant="outline" size="sm"><Pencil className="h-3.5 w-3.5" /></Button>
+                          </Link>
+                          <form action={deletePost}>
+                            <input type="hidden" name="id" value={post.id} />
+                            <input type="hidden" name="slug" value={post.slug} />
+                            <Button
+                              type="submit"
+                              variant="outline"
+                              size="sm"
+                              className="text-destructive hover:bg-destructive/10"
+                              formAction={deletePost}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </form>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
           </div>
         )}

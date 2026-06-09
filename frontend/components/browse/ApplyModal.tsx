@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { createClient } from "@/lib/supabase/client"
+import { submitApplication } from "@/app/browse/actions"
 import {
   Dialog,
   DialogContent,
@@ -43,20 +43,17 @@ export function ApplyModal({ open, onClose, request, providerId }: ApplyModalPro
     setIsSubmitting(true)
 
     try {
-      const supabase = createClient()
-      const { error: insertError } = await supabase
-        .from("provider_applications")
-        .insert({
-          request_id: request.id,
-          provider_id: providerId,
-          message: message.trim() || null,
-        })
+      const { error: errMsg, code } = await submitApplication(
+        request.id,
+        providerId,
+        message.trim() || null
+      )
 
-      if (insertError) {
-        if (insertError.code === "23505") {
+      if (errMsg) {
+        if (code === "23505") {
           setError("You have already applied to this request.")
         } else {
-          setError(insertError.message)
+          setError(errMsg)
         }
         return
       }

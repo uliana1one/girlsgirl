@@ -118,3 +118,71 @@ export async function upsertContent(formData: FormData) {
   revalidatePath("/admin")
   redirect("/admin?tab=content")
 }
+
+export async function createPost(formData: FormData) {
+  const { supabase } = await requireAdmin()
+  const published = formData.get("published") === "1"
+
+  const { error } = await supabase.from("blog_posts").insert({
+    slug:        (formData.get("slug")        as string).trim(),
+    title:       (formData.get("title")       as string).trim(),
+    description: (formData.get("description") as string).trim(),
+    author:      (formData.get("author")      as string).trim(),
+    content:     formData.get("content")      as string,
+    published,
+    published_at: published ? new Date().toISOString() : null,
+  })
+
+  if (error) throw new Error(error.message)
+
+  revalidatePath("/blog")
+  revalidatePath("/admin")
+  redirect("/admin?tab=blog")
+}
+
+export async function updatePost(formData: FormData) {
+  const { supabase } = await requireAdmin()
+  const id      = formData.get("id")      as string
+  const slug    = (formData.get("slug")   as string).trim()
+  const published = formData.get("published") === "1"
+
+  const { data: current } = await supabase
+    .from("blog_posts")
+    .select("published_at")
+    .eq("id", id)
+    .single()
+
+  const { error } = await supabase.from("blog_posts").update({
+    slug,
+    title:        (formData.get("title")       as string).trim(),
+    description:  (formData.get("description") as string).trim(),
+    author:       (formData.get("author")      as string).trim(),
+    content:      formData.get("content")      as string,
+    published,
+    published_at: published
+      ? (current?.published_at ?? new Date().toISOString())
+      : null,
+    updated_at: new Date().toISOString(),
+  }).eq("id", id)
+
+  if (error) throw new Error(error.message)
+
+  revalidatePath("/blog")
+  revalidatePath(`/blog/${slug}`)
+  revalidatePath("/admin")
+  redirect("/admin?tab=blog")
+}
+
+export async function deletePost(formData: FormData) {
+  const { supabase } = await requireAdmin()
+  const id   = formData.get("id")   as string
+  const slug = formData.get("slug") as string
+
+  const { error } = await supabase.from("blog_posts").delete().eq("id", id)
+  if (error) throw new Error(error.message)
+
+  revalidatePath("/blog")
+  revalidatePath(`/blog/${slug}`)
+  revalidatePath("/admin")
+  redirect("/admin?tab=blog")
+}

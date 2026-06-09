@@ -30,7 +30,7 @@ function formatDate(iso: string): string {
 export default async function BlogPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const posts = getAllPostMeta()
+  const posts = await getAllPostMeta()
 
   return (
     <div className="min-h-screen flex flex-col bg-background">

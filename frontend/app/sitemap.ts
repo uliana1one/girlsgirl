@@ -42,8 +42,8 @@ const STATIC_PAGES: MetadataRoute.Sitemap = [
   },
 ]
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const posts = getAllPostMeta().map((post) => ({
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const posts = (await getAllPostMeta()).map((post) => ({
     url: `${BASE}/blog/${post.slug}`,
     lastModified: new Date(post.date),
     changeFrequency: "monthly" as const,

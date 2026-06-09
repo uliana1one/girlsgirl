@@ -70,7 +70,7 @@ export default async function Home() {
     supabase.auth.getUser(),
     supabase.from("site_content").select("key, value"),
   ])
-  const c = Object.fromEntries((contentRows ?? []).map((r) => [r.key, r.value]))
+  const c = Object.fromEntries(((contentRows ?? []) as { key: string; value: string }[]).map((r) => [r.key, r.value]))
 
   return (
     <div className="min-h-screen flex flex-col">
