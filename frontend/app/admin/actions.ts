@@ -110,11 +110,9 @@ export async function upsertContent(formData: FormData) {
   const value = formData.get("value") as string
   const { supabase } = await requireAdmin()
 
-  await supabase.from("site_content").upsert({
-    key,
-    value,
-    updated_at: new Date().toISOString(),
-  })
+  await supabase
+    .from("site_content")
+    .upsert({ key, value, updated_at: new Date().toISOString() }, { onConflict: "key" })
 
   revalidatePath("/")
   revalidatePath("/admin")
