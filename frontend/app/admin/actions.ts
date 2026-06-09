@@ -121,16 +121,22 @@ export async function upsertContent(formData: FormData) {
 
 export async function createPost(formData: FormData) {
   const { supabase } = await requireAdmin()
-  const published = formData.get("published") === "1"
+  const published    = formData.get("published")   === "1"
+  const seo_noindex  = formData.get("seo_noindex") === "1"
+  const scheduledRaw = (formData.get("scheduled_at") as string | null)?.trim()
 
   const { error } = await supabase.from("blog_posts").insert({
-    slug:        (formData.get("slug")        as string).trim(),
-    title:       (formData.get("title")       as string).trim(),
-    description: (formData.get("description") as string).trim(),
-    author:      (formData.get("author")      as string).trim(),
-    content:     formData.get("content")      as string,
+    slug:         (formData.get("slug")        as string).trim(),
+    title:        (formData.get("title")       as string).trim(),
+    description:  (formData.get("description") as string).trim(),
+    author:       (formData.get("author")      as string).trim(),
+    reviewer:     (formData.get("reviewer")    as string | null)?.trim() || null,
+    version:      ((formData.get("version")    as string | null)?.trim()) || "v1",
+    content:      formData.get("content")      as string,
     published,
-    published_at: published ? new Date().toISOString() : null,
+    seo_noindex,
+    published_at:  published ? new Date().toISOString() : null,
+    scheduled_at:  scheduledRaw ? new Date(scheduledRaw).toISOString() : null,
   })
 
   if (error) throw new Error(error.message)
@@ -142,9 +148,11 @@ export async function createPost(formData: FormData) {
 
 export async function updatePost(formData: FormData) {
   const { supabase } = await requireAdmin()
-  const id      = formData.get("id")      as string
-  const slug    = (formData.get("slug")   as string).trim()
-  const published = formData.get("published") === "1"
+  const id           = formData.get("id")          as string
+  const slug         = (formData.get("slug")        as string).trim()
+  const published    = formData.get("published")    === "1"
+  const seo_noindex  = formData.get("seo_noindex")  === "1"
+  const scheduledRaw = (formData.get("scheduled_at") as string | null)?.trim()
 
   const { data: current } = await supabase
     .from("blog_posts")
@@ -157,11 +165,15 @@ export async function updatePost(formData: FormData) {
     title:        (formData.get("title")       as string).trim(),
     description:  (formData.get("description") as string).trim(),
     author:       (formData.get("author")      as string).trim(),
+    reviewer:     (formData.get("reviewer")    as string | null)?.trim() || null,
+    version:      ((formData.get("version")    as string | null)?.trim()) || "v1",
     content:      formData.get("content")      as string,
     published,
+    seo_noindex,
     published_at: published
       ? (current?.published_at ?? new Date().toISOString())
       : null,
+    scheduled_at:  scheduledRaw ? new Date(scheduledRaw).toISOString() : null,
     updated_at: new Date().toISOString(),
   }).eq("id", id)
 

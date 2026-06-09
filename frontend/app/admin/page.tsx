@@ -6,6 +6,7 @@ import { Navbar } from "@/components/navbar"
 import { Breadcrumb } from "@/components/breadcrumb"
 import { Button } from "@/components/ui/button"
 import { approveUser, rejectUser, assignProvider, upsertContent, createPost, updatePost, deletePost } from "./actions"
+import { BlogEditor } from "@/components/admin/BlogEditor"
 import {
   Shield,
   Users,
@@ -170,7 +171,7 @@ export default async function AdminPage({
       supabase.from("analytics_events").select("event_name", { count: "exact", head: true }),
       supabase
         .from("blog_posts")
-        .select("id, slug, title, description, author, content, published, published_at, created_at")
+        .select("id, slug, title, description, author, reviewer, content, published, seo_noindex, version, scheduled_at, published_at, created_at")
         .order("created_at", { ascending: false }),
     ])
 
@@ -187,7 +188,9 @@ export default async function AdminPage({
   const totalEvents = rCount(analyticsRes as PromiseSettledResult<{ count: number | null; error: unknown }>).count ?? 0
   const blogPosts  = (r(blogRes).data      ?? []) as {
     id: string; slug: string; title: string; description: string
-    author: string; content: string; published: boolean
+    author: string; reviewer: string | null; content: string
+    published: boolean; seo_noindex: boolean
+    version: string; scheduled_at: string | null
     published_at: string | null; created_at: string
   }[]
   const blogEditPost = blogEditId ? blogPosts.find((p) => p.id === blogEditId) ?? null : null
@@ -472,7 +475,7 @@ export default async function AdminPage({
 
         {/* ── Blog tab ──────────────────────────────────────────────────────── */}
         {tab === "blog" && (
-          <div className="space-y-6 max-w-3xl">
+          <div className="space-y-6 max-w-5xl">
             {/* New post form */}
             {blogMode === "new" && (
               <div className="border border-border rounded-xl p-6 bg-card space-y-4">
@@ -492,19 +495,41 @@ export default async function AdminPage({
                     <label className="text-xs font-medium text-muted-foreground">Description <span className="text-muted-foreground/60">(shown in listing)</span></label>
                     <textarea name="description" rows={2} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background resize-y" />
                   </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-medium text-muted-foreground">Author</label>
-                    <input name="author" defaultValue="Girl's Girl" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background" />
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-muted-foreground">Author</label>
+                      <input name="author" defaultValue="Girl's Girl" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background" />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-muted-foreground">Reviewer</label>
+                      <input name="reviewer" placeholder="(optional)" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-muted-foreground">Version</label>
+                      <input name="version" defaultValue="v1" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background" />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-muted-foreground">Scheduled publish date</label>
+                      <input name="scheduled_at" type="datetime-local" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background" />
+                    </div>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-medium text-muted-foreground">Content <span className="text-muted-foreground/60">(HTML markup)</span></label>
-                    <textarea name="content" rows={16} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-mono resize-y" placeholder="<p>Your content here...</p>" />
+                    <label className="text-xs font-medium text-muted-foreground">Content</label>
+                    <BlogEditor name="content" />
                   </div>
                   <div className="flex items-center justify-between">
-                    <label className="flex items-center gap-2 text-sm cursor-pointer">
-                      <input type="checkbox" name="published" value="1" className="rounded" />
-                      Publish immediately
-                    </label>
+                    <div className="flex items-center gap-5">
+                      <label className="flex items-center gap-2 text-sm cursor-pointer">
+                        <input type="checkbox" name="published" value="1" className="rounded" />
+                        Publish immediately
+                      </label>
+                      <label className="flex items-center gap-2 text-sm cursor-pointer">
+                        <input type="checkbox" name="seo_noindex" value="1" className="rounded" />
+                        <EyeOff className="h-3.5 w-3.5 text-muted-foreground" /> Hide from search engines
+                      </label>
+                    </div>
                     <div className="flex gap-2">
                       <Link href="/admin?tab=blog">
                         <Button type="button" variant="outline" size="sm">Cancel</Button>
@@ -538,19 +563,48 @@ export default async function AdminPage({
                     <label className="text-xs font-medium text-muted-foreground">Description</label>
                     <textarea name="description" rows={2} defaultValue={blogEditPost.description} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background resize-y" />
                   </div>
-                  <div className="space-y-1">
-                    <label className="text-xs font-medium text-muted-foreground">Author</label>
-                    <input name="author" defaultValue={blogEditPost.author} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background" />
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-muted-foreground">Author</label>
+                      <input name="author" defaultValue={blogEditPost.author} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background" />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-muted-foreground">Reviewer</label>
+                      <input name="reviewer" defaultValue={blogEditPost.reviewer ?? ""} placeholder="(optional)" className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background" />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-muted-foreground">Version</label>
+                      <input name="version" defaultValue={blogEditPost.version ?? "v1"} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background" />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-xs font-medium text-muted-foreground">Scheduled publish date</label>
+                      <input
+                        name="scheduled_at"
+                        type="datetime-local"
+                        defaultValue={blogEditPost.scheduled_at
+                          ? new Date(blogEditPost.scheduled_at).toISOString().slice(0, 16)
+                          : ""}
+                        className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background"
+                      />
+                    </div>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-medium text-muted-foreground">Content <span className="text-muted-foreground/60">(HTML markup)</span></label>
-                    <textarea name="content" rows={20} defaultValue={blogEditPost.content} className="w-full border border-border rounded-lg px-3 py-2 text-sm bg-background font-mono resize-y" />
+                    <label className="text-xs font-medium text-muted-foreground">Content</label>
+                    <BlogEditor name="content" defaultValue={blogEditPost.content} />
                   </div>
                   <div className="flex items-center justify-between">
-                    <label className="flex items-center gap-2 text-sm cursor-pointer">
-                      <input type="checkbox" name="published" value="1" defaultChecked={blogEditPost.published} className="rounded" />
-                      Published
-                    </label>
+                    <div className="flex items-center gap-5">
+                      <label className="flex items-center gap-2 text-sm cursor-pointer">
+                        <input type="checkbox" name="published" value="1" defaultChecked={blogEditPost.published} className="rounded" />
+                        Published
+                      </label>
+                      <label className="flex items-center gap-2 text-sm cursor-pointer">
+                        <input type="checkbox" name="seo_noindex" value="1" defaultChecked={blogEditPost.seo_noindex} className="rounded" />
+                        <EyeOff className="h-3.5 w-3.5 text-muted-foreground" /> Hide from search engines
+                      </label>
+                    </div>
                     <div className="flex gap-2">
                       <Link href="/admin?tab=blog">
                         <Button type="button" variant="outline" size="sm">Cancel</Button>

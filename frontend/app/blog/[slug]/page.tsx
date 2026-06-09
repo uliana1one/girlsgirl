@@ -18,6 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: post.title,
     description: post.description,
+    ...(post.seo_noindex ? { robots: { index: false, follow: false } } : {}),
     alternates: { canonical: `/blog/${post.slug}` },
     openGraph: {
       title: post.title,

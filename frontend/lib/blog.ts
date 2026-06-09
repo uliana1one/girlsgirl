@@ -12,6 +12,7 @@ export interface PostMeta {
 
 export interface Post extends PostMeta {
   html: string
+  seo_noindex: boolean
 }
 
 export async function getAllPostMeta(): Promise<PostMeta[]> {
@@ -49,6 +50,7 @@ export async function getPost(slug: string): Promise<Post | null> {
     date: data.published_at ?? data.created_at ?? "",
     author: data.author,
     published: data.published,
+    seo_noindex: data.seo_noindex ?? false,
     html: data.content,
   }
 }
