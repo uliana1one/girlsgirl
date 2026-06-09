@@ -14,7 +14,7 @@ class Settings(BaseSettings):
 
     supabase_url: AnyUrl
     supabase_anon_key: str
-    supabase_service_role_key: str
+    SUPABASE_SERVICE_ROLE_KEY: str
     supabase_jwt_secret: str
 
     webhook_secret: str
