@@ -51,13 +51,15 @@ export default async function BlogPostPage({ params }: Props) {
 
   if (!post) notFound()
 
+  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://girlsgirl.vercel.app"
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
     headline: post.title,
     description: post.description,
+    url: `${base}/blog/${post.slug}`,
     datePublished: post.date,
-    author: { "@type": "Organization", name: post.author },
+    author: { "@type": "Person", name: post.author },
     publisher: { "@type": "Organization", name: "Girl's Girl" },
   }
 

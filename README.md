@@ -4,6 +4,40 @@ Women-only platform to request paid help and sign up as a provider. Built with *
 
 **Roadmap:** layered marketplace evolution (job lifecycle, matching, messaging, payments) is documented in [`docs/PLATFORM_EVOLUTION_PLAN.md`](docs/PLATFORM_EVOLUTION_PLAN.md). Active work ships on branch `platform-evolution-update`.
 
+## Quick start
+
+### Frontend only (most common)
+
+```bash
+cd frontend
+pnpm install        # first time only
+pnpm dev            # → https://localhost:3000
+```
+
+Requires a `frontend/.env.local` — copy the template and fill in your Supabase keys:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+NEXT_PUBLIC_SITE_URL=https://localhost:3000
+```
+
+Node.js 22+ is recommended (see `frontend/.nvmrc`). The frontend talks directly to Supabase for all data — **you do not need the backend running** to use the main app.
+
+### Frontend + backend (admin features / webhooks)
+
+```bash
+# Terminal 1 — frontend
+cd frontend && pnpm dev
+
+# Terminal 2 — backend (FastAPI)
+source .venv/bin/activate
+pip install -e "./backend[dev]"   # first time only
+cd backend && uvicorn api.index:app --reload --port 8000
+```
+
+Backend needs `backend/.env` — see the [Backend env vars](#2-backend-always-in-the-venv) section below.
+
 ## URLs and what each page does
 
 ### Frontend (Next.js)

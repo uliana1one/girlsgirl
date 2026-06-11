@@ -1,8 +1,7 @@
 import type { Metadata } from 'next'
 import { GeistMono } from 'geist/font/mono'
-import { Inter, Poppins } from 'next/font/google'
+import { Fraunces, Hanken_Grotesk } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
-import Link from 'next/link'
 import { CookieConsentBanner } from '@/components/cookie-consent-banner'
 import './globals.css'
 
@@ -10,30 +9,30 @@ import './globals.css'
 function metadataBaseUrl(): URL {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim()
   if (explicit) {
-    try {
-      return new URL(explicit)
-    } catch {
-      /* fall through */
-    }
+    try { return new URL(explicit) } catch { /* fall through */ }
   }
-  if (process.env.VERCEL_URL) {
-    return new URL(`https://${process.env.VERCEL_URL}`)
-  }
+  if (process.env.VERCEL_URL) return new URL(`https://${process.env.VERCEL_URL}`)
   return new URL('http://localhost:3000')
 }
 
-/** Body/UI: neo-grotesque in the Helvetica Neue / Arial lineage (Inter). */
-const inter = Inter({
+/*
+ * Font loading — single place to swap typefaces.
+ * CSS variable names are mapped in globals.css @theme:
+ *   --font-hanken   → --font-sans   (body / UI)
+ *   --font-fraunces → --font-heading / --font-serif  (display / headings)
+ */
+const hankenGrotesk = Hanken_Grotesk({
   subsets: ['latin'],
-  variable: '--font-inter',
+  variable: '--font-hanken',
   display: 'swap',
 })
 
-/** Display / headings — distinct from body copy. */
-const poppins = Poppins({
+const fraunces = Fraunces({
   subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700'],
-  variable: '--font-poppins',
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-fraunces',
+  display: 'swap',
 })
 
 const SITE_NAME = "Girl's Girl"
@@ -68,41 +67,14 @@ export const metadata: Metadata = {
     title: DEFAULT_TITLE,
     description: DEFAULT_DESCRIPTION,
   },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  robots: { index: false, follow: false },
 }
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${inter.variable} ${GeistMono.variable} ${poppins.variable}`}
-    >
+    <html lang="en" className={`${hankenGrotesk.variable} ${GeistMono.variable} ${fraunces.variable}`}>
       <body className="font-sans antialiased bg-background">
         {children}
-        <footer className="border-t border-border mt-auto py-6 px-4">
-          <div className="max-w-6xl mx-auto flex flex-col items-center gap-3 text-xs text-muted-foreground">
-            <div className="flex flex-wrap gap-x-6 gap-y-2 justify-center">
-              <Link href="/blog" className="hover:text-foreground">Blog</Link>
-              <Link href="/terms" className="hover:text-foreground">Terms &amp; Conditions</Link>
-              <Link href="/privacy" className="hover:text-foreground">Privacy Policy</Link>
-              <Link href="/cookies" className="hover:text-foreground">Cookie Policy</Link>
-              <Link href="/accessibility" className="hover:text-foreground">Accessibility</Link>
-            </div>
-            <p>
-              Girl&apos;s Girl · Women Supporting Women ·{" "}
-              <a href="mailto:zawulyana@gmail.com" className="hover:text-foreground">
-                zawulyana@gmail.com
-              </a>
-            </p>
-          </div>
-        </footer>
         <CookieConsentBanner />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

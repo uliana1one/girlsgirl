@@ -57,7 +57,7 @@ export default defineConfig({
       },
     },
     {
-      command: `pnpm dev --port ${PORT}`,
+      command: `next dev --port ${PORT}`,
       url: baseURL,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

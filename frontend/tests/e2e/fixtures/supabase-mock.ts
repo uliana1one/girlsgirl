@@ -287,7 +287,7 @@ export async function installSupabaseRoutes(
           contentType: "application/json",
           body: "",
         })
-        if (table === "profiles") {
+        if (table === "profiles" && payload.verification_video_path) {
           void notifyWebhookRecorderProfileVerification(payload)
         }
         return

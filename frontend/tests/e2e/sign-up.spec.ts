@@ -1,7 +1,13 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 
 import { installMediaShims } from "./fixtures/media-mock"
 import { installSupabaseRoutes } from "./fixtures/supabase-mock"
+
+// The T&C checkbox must be checked before the "Create Account" button is enabled.
+// Added in layer 1.5 (legal & compliance). All sign-up flows need this step.
+async function acceptTerms(page: Page) {
+  await page.getByRole("checkbox").check()
+}
 
 test.beforeEach(async ({ page }) => {
   await installMediaShims(page)
@@ -17,6 +23,7 @@ test.describe("Sign-up + video verification", () => {
     await page.getByLabel(/full name/i).fill("Jane Doe")
     await page.getByLabel(/email/i).fill("jane@example.com")
     await page.getByLabel(/^password$/i).fill("supersecret")
+    await acceptTerms(page)
     await page.getByRole("button", { name: /create account/i }).click()
 
     await expect(page.getByText(/^video verification$/i)).toBeVisible()
@@ -45,7 +52,9 @@ test.describe("Sign-up + video verification", () => {
     )
     expect(recorded.uploads[0].bytes).toBeGreaterThan(0)
 
-    const profileUpdate = recorded.updates.find((u) => u.table === "profiles")
+    const profileUpdate = recorded.updates.find(
+      (u) => u.table === "profiles" && (u.payload as Record<string, unknown>).verification_video_path,
+    )
     expect(profileUpdate).toBeTruthy()
     expect(profileUpdate!.payload).toMatchObject({
       verification_status: "pending",
@@ -63,6 +72,7 @@ test.describe("Sign-up + video verification", () => {
     const pwd = page.getByLabel(/^password$/i)
     await pwd.fill("ab")
     await pwd.evaluate((el) => el.setAttribute("minlength", "1"))
+    await acceptTerms(page)
     await page.getByRole("button", { name: /create account/i }).click()
     await expect(page.getByText(/password must be at least 6 characters/i)).toBeVisible()
   })
@@ -74,6 +84,7 @@ test.describe("Sign-up + video verification", () => {
     await page.getByLabel(/full name/i).fill("Jane")
     await page.getByLabel(/email/i).fill("jane@example.com")
     await page.getByLabel(/^password$/i).fill("supersecret")
+    await acceptTerms(page)
     await page.getByRole("button", { name: /create account/i }).click()
 
     await expect(page.getByRole("button", { name: /start recording/i })).toBeVisible()
@@ -90,6 +101,7 @@ test.describe("Sign-up + video verification", () => {
     await page.getByLabel(/full name/i).fill("Jane")
     await page.getByLabel(/email/i).fill("jane@example.com")
     await page.getByLabel(/^password$/i).fill("supersecret")
+    await acceptTerms(page)
     await page.getByRole("button", { name: /create account/i }).click()
 
     const alert = page.locator("[data-slot=alert]")
@@ -108,6 +120,7 @@ test.describe("Sign-up + video verification", () => {
     await page.getByLabel(/full name/i).fill("Jane")
     await page.getByLabel(/email/i).fill("jane@example.com")
     await page.getByLabel(/^password$/i).fill("supersecret")
+    await acceptTerms(page)
     await page.getByRole("button", { name: /create account/i }).click()
 
     await page.waitForURL("**/auth/sign-up-success**")
@@ -124,6 +137,7 @@ test.describe("Sign-up + video verification", () => {
     await page.getByLabel(/full name/i).fill("Jane")
     await page.getByLabel(/email/i).fill("jane@example.com")
     await page.getByLabel(/^password$/i).fill("supersecret")
+    await acceptTerms(page)
     await page.getByRole("button", { name: /create account/i }).click()
 
     await expect(page.getByText(/^video verification$/i)).toBeVisible()
@@ -146,6 +160,7 @@ test.describe("Sign-up + video verification", () => {
     await page.getByLabel(/full name/i).fill("Jane")
     await page.getByLabel(/email/i).fill("jane@example.com")
     await page.getByLabel(/^password$/i).fill("supersecret")
+    await acceptTerms(page)
     await page.getByRole("button", { name: /create account/i }).click()
 
     await expect(page.getByText(/user already registered/i)).toBeVisible()
