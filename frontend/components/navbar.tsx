@@ -1,10 +1,12 @@
 "use client"
 
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { User } from "@supabase/supabase-js"
 import { LogOut, Menu, X } from "lucide-react"
 import { useState } from "react"
+import { LANDING_NAV_LINKS } from "@/lib/landing-content"
 
 interface NavbarProps {
   user: User | null
@@ -12,33 +14,50 @@ interface NavbarProps {
 
 export function Navbar({ user }: NavbarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const pathname = usePathname()
+  const isLanding = pathname === "/"
 
-  const handleSignOut = () => {
-    window.location.href = "/auth/sign-out"
-  }
+  const handleSignOut = () => { window.location.href = "/auth/sign-out" }
 
   return (
-    <nav className="border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-40 font-sans">
+    <nav className="sticky top-0 z-40 border-b border-border backdrop-blur-md bg-background/85 font-sans">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-2xl font-bold text-primary">Girl&apos;s Girl</span>
+        <div className="flex items-center justify-between h-[72px]">
+
+          {/* Logo */}
+          <Link href="/" className="flex items-center gap-2.5 font-heading font-semibold text-[25px] tracking-tight">
+            <span className="w-7 h-7 rounded-full bg-gradient-to-br from-primary to-accent shrink-0" />
+            Girl&apos;s Girl
           </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-4">
+          {/* Desktop: section links (landing) or app links (inner pages) */}
+          <div className="hidden md:flex items-center gap-7 font-medium text-[15px]">
+            {isLanding
+              ? LANDING_NAV_LINKS.map(link => (
+                  <a key={link.href} href={link.href} className="text-muted-foreground hover:text-foreground transition-colors">
+                    {link.label}
+                  </a>
+                ))
+              : (
+                <>
+                  {user && <Link href="/browse"    className="text-muted-foreground hover:text-foreground transition-colors">Browse</Link>}
+                  <Link     href="/blog"            className="text-muted-foreground hover:text-foreground transition-colors">Blog</Link>
+                  {user && <Link href="/dashboard" className="text-muted-foreground hover:text-foreground transition-colors">Dashboard</Link>}
+                </>
+              )
+            }
+          </div>
+
+          {/* Desktop: auth actions */}
+          <div className="hidden md:flex items-center gap-3">
             {user ? (
               <>
-                <Link href="/blog">
-                  <Button variant="ghost">Blog</Button>
-                </Link>
-                <Link href="/browse">
-                  <Button variant="ghost">Browse</Button>
-                </Link>
-                <Link href="/dashboard">
-                  <Button variant="ghost">Dashboard</Button>
-                </Link>
-                <Button variant="outline" onClick={handleSignOut}>
+                {isLanding && (
+                  <Link href="/dashboard">
+                    <Button variant="ghost" className="font-medium">Dashboard</Button>
+                  </Link>
+                )}
+                <Button variant="outline" onClick={handleSignOut} className="rounded-full">
                   <LogOut className="h-4 w-4 mr-2" />
                   Sign Out
                 </Button>
@@ -46,54 +65,59 @@ export function Navbar({ user }: NavbarProps) {
             ) : (
               <>
                 <Link href="/auth/login">
-                  <Button variant="ghost">Log In</Button>
+                  <Button variant="ghost" className="font-medium">Log In</Button>
                 </Link>
                 <Link href="/auth/sign-up">
-                  <Button>Get Started</Button>
+                  <Button className="rounded-full px-5 font-semibold">Get Started</Button>
                 </Link>
               </>
             )}
           </div>
 
-          {/* Mobile Menu Button */}
+          {/* Mobile burger */}
           <Button
             variant="ghost"
             size="icon"
             className="md:hidden"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
+            aria-label="Menu"
           >
             {isMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
         </div>
 
-        {/* Mobile Navigation */}
+        {/* Mobile menu */}
         {isMenuOpen && (
-          <div className="md:hidden py-4 border-t border-border">
-            <div className="flex flex-col gap-2">
+          <div className="md:hidden py-4 border-t border-border flex flex-col gap-1">
+            {isLanding && LANDING_NAV_LINKS.map(link => (
+              <a
+                key={link.href}
+                href={link.href}
+                className="font-heading text-2xl py-3 border-b border-border text-foreground"
+                onClick={() => setIsMenuOpen(false)}
+              >
+                {link.label}
+              </a>
+            ))}
+            {!isLanding && user && (
+              <>
+                <Link href="/browse"    onClick={() => setIsMenuOpen(false)}><Button variant="ghost" className="w-full justify-start">Browse</Button></Link>
+                <Link href="/blog"      onClick={() => setIsMenuOpen(false)}><Button variant="ghost" className="w-full justify-start">Blog</Button></Link>
+                <Link href="/dashboard" onClick={() => setIsMenuOpen(false)}><Button variant="ghost" className="w-full justify-start">Dashboard</Button></Link>
+              </>
+            )}
+            {!isLanding && !user && (
+              <Link href="/blog" onClick={() => setIsMenuOpen(false)}><Button variant="ghost" className="w-full justify-start">Blog</Button></Link>
+            )}
+            <div className="flex flex-col gap-2 pt-3">
               {user ? (
-                <>
-                  <Link href="/blog" onClick={() => setIsMenuOpen(false)}>
-                    <Button variant="ghost" className="w-full justify-start">Blog</Button>
-                  </Link>
-                  <Link href="/browse" onClick={() => setIsMenuOpen(false)}>
-                    <Button variant="ghost" className="w-full justify-start">Browse</Button>
-                  </Link>
-                  <Link href="/dashboard" onClick={() => setIsMenuOpen(false)}>
-                    <Button variant="ghost" className="w-full justify-start">Dashboard</Button>
-                  </Link>
-                  <Button variant="outline" onClick={handleSignOut} className="justify-start">
-                    <LogOut className="h-4 w-4 mr-2" />
-                    Sign Out
-                  </Button>
-                </>
+                <Button variant="outline" onClick={handleSignOut} className="justify-start rounded-full">
+                  <LogOut className="h-4 w-4 mr-2" /> Sign Out
+                </Button>
               ) : (
                 <>
-                  <Link href="/auth/login" onClick={() => setIsMenuOpen(false)}>
-                    <Button variant="ghost" className="w-full justify-start">Log In</Button>
-                  </Link>
-                  <Link href="/auth/sign-up" onClick={() => setIsMenuOpen(false)}>
-                    <Button className="w-full">Get Started</Button>
-                  </Link>
+                  <Link href="/auth/login"    onClick={() => setIsMenuOpen(false)}><Button variant="ghost"   className="w-full">Log In</Button></Link>
+                  <Link href="/auth/sign-up"  onClick={() => setIsMenuOpen(false)}><Button                   className="w-full rounded-full font-semibold">Get Started</Button></Link>
                 </>
               )}
             </div>
