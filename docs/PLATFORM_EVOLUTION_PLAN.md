@@ -9,7 +9,7 @@
 | 1.5 | Legal & compliance (terms, privacy, cookies, accessibility, cookie banner, T&C checkbox) | ✅ Done | |
 | 2a | Provider dashboard, client visibility, job action buttons, wizard steps 1–5, match email | ✅ Done | |
 | 2a+ | 15 trades categories, emoji removal, bug fixes, browsing space (/browse) | ✅ Done | Merged from `feature/browsing-space` |
-| 2a++ | data validation on entry ie zip is numbers only and only x symbols, neighborhoods dropdown, etc | TODO | ASAP |
+| 2a++ | Data validation on entry (zip numbers only, neighborhoods dropdown, etc.) | TODO | before launch, not urgent |
 | 2b | Automated offers, Inngest pipeline, ProfessionalMatchesStep (wizard step 6) | ⏳ Pending | Start when admin matching is the bottleneck (20+ active users) |
 | 2c | SEO optimisation | ✅ Done | Merged from `feature/seo-updates` |
 | 2c.1 | `robots.ts` — block auth/admin/dashboard, allow public pages | ✅ Done | |
@@ -19,11 +19,42 @@
 | 2c.5 | Full metadata + OG on policy pages (terms, privacy, cookies, accessibility) | ✅ Done | |
 | 2c.6 | JSON-LD structured data on homepage (Organization + Service schema) | ✅ Done | |
 | 2c.7 | Re-enable Next.js image optimization (remove `unoptimized: true`) | ✅ Done | |
-| 2c.8 | Blog section (`/blog`) — MDX-based articles, individual post pages, sitemap entries | ✅ Done | |
-| 2d | administrator page fixes: should be able to assign jobs, validate users, and add texts to website| TODO | ASAP |
-| 3 | In-app messaging, MessageThread, wizard step 7 | TODO | Before launch, to prevent people from going off the platform |
+| 2c.8 | Blog section — admin-managed posts with CRUD in `/admin?tab=blog`, public listing + detail pages, migration `0022_blog_posts.sql` | ✅ Done | |
+| 2c.9 | SEO follow-up — Nastya's review comments (page titles, internal links, image alt text, etc.) | TODO |ASAP|
+| 2c.10 | Domain migration prep — noindex all pages (layout robots default + robots.ts disallow all + empty sitemap) | ✅ Done | Revert when new domain is live: restore layout robots, robots.ts allow rules, sitemap entries |
+| 2c.11 | Double footer — remove global footer from layout.tsx; landing page has its own rich footer; blog/legal pages need footer added when domain goes live | ✅ Done | |
+| 2c.12 | BlogPosting JSON-LD — fix author `@type` from Organization → Person; add `url` field | ✅ Done | |
+| 2c.13 | Blog list page — add CollectionPage + ItemList structured data | ✅ Done | |
+| 2c.14 | OG image — add a 1200×630 default og:image to root layout metadata; blog posts should use per-post cover image | TODO | Needs image asset; do before new domain launch |
+| 2c.15 | Sitemap — filter out `seo_noindex: true` posts; use fixed `lastModified` dates not `new Date()` | TODO | Restore sitemap fully as part of domain migration (2c.10 revert) |
+| 2c.16 | Blog/legal pages — add footer component; currently no footer since layout footer was removed (2c.11) | TODO | Do before new domain launch |
+| 2d | Administrator page — assign jobs, validate users, edit site content | ✅ Done | Rebuilt as standalone Next.js page; no FastAPI dependency |
+| 2d.1 | Page chrome — breadcrumbs on all pages, footer deduplication, legal pages get Navbar | ✅ Done | |
+| 2d.2 | Editable site content — `site_content` table + admin content tab + homepage reads from DB | ✅ Done | |
+| 2d.3 | Client view of providers who applied — dashboard tab showing applicants per request with contact/accept | TODO | Not urgent |
+| 2e | Security hardening | TODO | Not urgent. See security section below |
+| 2e.1 | `upsert_site_content` — add `is_admin()` guard + `REVOKE FROM PUBLIC` | ✅ Done | SQL applied |
+| 2e.2 | `insert_provider_application` — add verified-provider check + `REVOKE FROM PUBLIC` | ✅ Done | SQL applied |
+| 2e.3 | Blog post HTML — sanitize content with DOMPurify on write (admin-only but XSS vector if account compromised) | TODO | |
+| 2e.4 | Rate limiting on `provider_applications` — add DB trigger (pattern: `0004_rate_limits.sql`) | TODO | |
+| 2e.5 | Shorten admin JWT session TTL in Supabase Auth settings | TODO | |
+| 2e.6 | Audit all remaining SECURITY DEFINER functions for missing role/auth checks | TODO | |
+| 2f | Regulatory compliance | TODO | ASAP for all f tasks Before public launch |
+| 2f.1 | Verify cascade deletes cover all tables (profiles, requests, messages) — GDPR right to erasure | TODO | |
+| 2f.2 | Write and publish data retention policy (closed jobs, verification videos, messages) | TODO | |
+| 2f.3 | Review and sign Supabase DPA; confirm EU-US data transfer mechanism (EU-US DPF) | TODO | |
+| 2f.4 | Document internal data breach notification procedure (Supabase → us → affected users within 72h per GDPR) | TODO | |
+| 2f.5 | Update Privacy Policy to disclose admin read access to message threads for moderation | TODO | Add before messaging (Layer 3) goes live |
+| 2g | CI/CD pipeline — GitHub Actions for frontend (pnpm test + E2E) and backend (ruff + mypy + pytest) | TODO | Soon, frontend ASAP|
+| 2g.1 | Frontend CI job: `pnpm test` + `pnpm test:e2e` on every PR | TODO | |
+| 2g.2 | Backend CI job: `ruff check`, `mypy`, `pytest --cov-fail-under=85` on every PR | TODO | |
+| 2g.3 | Integration test job: `pnpm vitest run --config vitest.integration.ts` (nightly or on demand) | TODO | |
+| 2h | Housekeeping | TODO | |
+| 2h.1 | Add `TEST_USER_EMAIL`, `TEST_USER_PASSWORD`, `TEST_PROVIDER_EMAIL`, `TEST_PROVIDER_PASSWORD` to `.env.local` for integration tests | TODO | **Do this now** |
+| 2h.2 | Update app icon — favicon and Apple touch icon | TODO | ASAP|
+| 3 | In-app messaging, MessageThread, wizard step 7 | TODO | Before 30–50 active jobs/month to prevent off-platform drift |
 | 4 | Scheduling & availability (appointments, conflict detection) | ⏳ Pending | Start when providers have 3+ concurrent jobs |
-| 5 | Commerce — Stripe Connect, payment capture, payouts | ⏳ Pending | Once the legal side is cleared for the company to accept payments|
+| 5 | Commerce — Stripe Connect, payment capture, payouts | ⏳ Pending | Once the legal side is cleared for the company to accept payments |
 | 6 | Trust — reviews, reports, moderation queue | ⏳ Pending | After Stripe ships |
 | 7 | Scale & polish — Meilisearch, PostGIS, Expo, observability | ⏳ Pending | Only if metrics demand it |
 
@@ -878,26 +909,67 @@ When a layer ships, update `frontend/tests/e2e/fixtures/supabase-stub.mjs`:
 
 ---
 
-## 9. Immediate next steps (Layers 1.5 + 2a — legal baseline + provider visibility + wizard)
+## 9. Immediate next steps
 
-**Layer 1 is complete** (migration `0012`, `JobStatus`, `JobService`, `job_events`, admin match transitions, dashboard status labels). The state machine, RLS, and audit trail are ready.
+Layers 0 through 2d are complete. The admin panel, job lifecycle, legal pages, SEO, browsing space, and editable site content are all shipped. Active work is on security hardening, client-facing applicant visibility, and operations.
 
-**This week (in order):**
+---
 
-1. **Legal pages + cookie consent (Layer 1.5)** — create `/terms`, `/privacy`, `/cookies`, `/accessibility` as static Next.js pages. Add cookie consent banner to root layout. Add T&C checkbox to sign-up Step 1 form. Run migration `0013_terms_accepted.sql` to add `terms_accepted_at` to `profiles`. Do this first — it is a prerequisite for sending any invites.
+### Do immediately (blocking or security-critical)
 
-2. **Provider matched-job list** — in `dashboard-content.tsx`, add a provider section that queries `matches` joined with `requests` filtered to `provider_id = current_user`. Show: job title, client first name, budget, status, city, description. No new API needed — query Supabase client-side with existing RLS.
+1. **Add test credentials to `.env.local`** (2h.1) — the integration test suite (`platform.test.ts`) skips all authenticated tests without these. Create two dedicated test accounts in Supabase (Auth → Users → Invite user), then add:
+   ```
+   TEST_USER_EMAIL=...
+   TEST_USER_PASSWORD=...
+   TEST_PROVIDER_EMAIL=...
+   TEST_PROVIDER_PASSWORD=...
+   ```
 
-3. **Job action buttons** — provider gets "Start job" (`matched → in_progress`) and client gets "Mark complete" (`in_progress → completed`). Call the existing `JobService.transition()` via a FastAPI route or a Supabase RPC; the state machine already enforces role rules.
+2. **Client view of providers who applied** (2d.3) — clients who post a request currently can't see who applied. Add a "Responses" tab or section to the client dashboard that lists `provider_applications` for their requests, showing the provider's name, description, city, and a contact/accept button. Schema is in place (`0018_browsing_space.sql`); this is a frontend-only task.
 
-4. **Client sees matched provider** — on the request card, when status is `matched` or later, show matched provider's first name and skills. Join `matches` → `profiles`.
+3. **Rate limit `provider_applications`** (2e.4) — add a DB trigger on `provider_applications` insert, mirroring the pattern in `0004_rate_limits.sql`. Reasonable limit: 20 applications per provider per day. Prevents spam before you have moderation tooling.
 
-5. **`JobRequestFlow` wizard (steps 1–5)** — build `JobRequestFlowController` + 5 step components in `frontend/components/job-request-flow/`. Run migration `0014_request_photos.sql`. Replace the Submit Request tab content with the wizard controller. No backend changes needed beyond the migration.
+4. **Sanitize blog post HTML on write** (2e.3) — the `blog_posts.content` field stores raw HTML rendered by the admin. Add server-side sanitization in `createPost` / `updatePost` actions using a library (e.g. `sanitize-html`). A compromised admin account otherwise becomes a stored XSS vector.
 
-6. **Verify match email** — after an admin match, confirm a notification email fires to the provider. Check `/webhooks/match` handler in `webhooks.py`; add the provider email call if missing (pattern is already in `notifications.py`).
+---
 
-7. **Manual pilot invite** — once (1)–(6) are working end-to-end in staging, invite first 5–10 users directly. Watch admin queue and email logs closely.
+### This sprint
 
-**What to ignore until you have 20+ users:** Inngest, `job_offers` table, `ProfessionalMatchesStep` (step 6), provider inbox automation, in-app chat (step 7), scheduling, Stripe.
+5. **CI/CD pipeline** (2g) — add `.github/workflows/ci.yml` with two jobs:
+   - **Frontend:** `pnpm install → pnpm test → pnpm build` on every PR
+   - **Backend:** `ruff check → mypy → pytest --cov-fail-under=85` on every PR
+   - **Integration tests** (nightly or manual trigger): `pnpm vitest run --config vitest.integration.ts`
+
+6. **SEO follow-up — Nastya's comments** (2c.9) — review Nastya's specific feedback and action each item. Likely candidates: page `<title>` tags on auth/dashboard pages, missing `alt` text on images, internal linking between blog posts and service pages, meta description length, heading hierarchy on legal pages.
+
+7. **Data validation** (2a++) — zip code field: numbers only, 5 digits; city: disallow special characters; budget: min/max range enforcement; request description: min length before submit enabled.
+
+8. **Update app icon** (2h.2) — replace the default Next.js favicon with the Girl's Girl logo. Add to `frontend/app/favicon.ico`, `frontend/public/icon-192.png`, `frontend/public/icon-512.png`, and `frontend/app/apple-icon.png`. Reference in `app/layout.tsx` metadata.
+
+---
+
+### Regulatory (before public launch)
+
+9. **Verify cascade deletes** (2f.1) — run a test in the Supabase SQL Editor to confirm deleting a user cascades correctly to `profiles`, `requests`, `matches`, `provider_applications`, and (once shipped) `messages`. Document the result. This is the technical implementation of GDPR right to erasure.
+
+10. **Data retention policy** (2f.2) — decide and write down: how long do closed job records stay? How long are verification videos kept after a user is verified or rejected? When are messages purged after a job closes? Add to `/privacy` page once decided.
+
+11. **Supabase DPA** (2f.3) — Supabase offers a Data Processing Agreement at their Trust Center. Download, review, and keep on file. Confirm the EU-US Data Privacy Framework covers your Supabase data region. Required if any EU-based users will be on the platform.
+
+12. **Breach notification procedure** (2f.4) — write a one-page internal doc: if Supabase reports a breach, what do we do? (Check Supabase status → assess scope → notify affected users within 72h → report to relevant authority if EU users involved.) Keeps you GDPR-compliant without legal overhead.
+
+13. **Admin session TTL** (2e.5) — in Supabase Dashboard → Authentication → Settings → JWT Expiry, reduce from the default (1 hour) for the admin account. If an admin password is compromised and changed, existing sessions remain valid for the full TTL.
+
+---
+
+### Before messaging ships (Layer 3 prerequisite)
+
+14. **Privacy Policy update** (2f.5) — before Layer 3 (in-app messaging) goes live, update `/privacy` to disclose that admin can read message threads for safety and moderation. Users need to consent to this before they can message.
+
+15. **Realtime RLS audit** (part of Layer 3 design) — when implementing `MessageThread`, verify that Supabase Realtime subscriptions are filtered server-side (e.g. `filter: 'job_id=eq.X'`) and backed by RLS, not just client-side filtering. Without this, a user can subscribe to all message inserts across the platform.
+
+---
+
+**What to ignore until you have 20+ users:** Inngest, `job_offers` table, `ProfessionalMatchesStep` (step 6), provider inbox automation, scheduling, Stripe.
 
 This plan intentionally **does not** require rewriting the stack TaskRabbit used (Rails → Kafka → Nest). It evolves **Girl's Girl** where it is strongest: Supabase as source of truth, FastAPI for privileged domain logic, Next.js for UX, and disciplined tests at each layer.
