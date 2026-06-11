@@ -32,8 +32,27 @@ export default async function BlogPage() {
   const { data: { user } } = await supabase.auth.getUser()
   const posts = await getAllPostMeta()
 
+  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://girlsgirl.vercel.app"
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: "Blog — Girl's Girl",
+    description: "Stories, guides, and community updates from Girl's Girl.",
+    url: `${base}/blog`,
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: posts.map((post, i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        url: `${base}/blog/${post.slug}`,
+        name: post.title,
+      })),
+    },
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <Navbar user={user} />
 
       <main className="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
