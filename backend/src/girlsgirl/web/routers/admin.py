@@ -58,7 +58,7 @@ def approve(
     svc: VerificationService = Depends(verification_service),
 ) -> RedirectResponse:
     svc.approve(profile_id=profile_id, actor=admin.sub)
-    return RedirectResponse(url="/admin/queue", status_code=303)
+    return RedirectResponse(url="/admin", status_code=303)
 
 
 @router.post("/verify/{profile_id}/reject")
@@ -69,7 +69,7 @@ def reject(
     svc: VerificationService = Depends(verification_service),
 ) -> RedirectResponse:
     svc.reject(profile_id=profile_id, actor=admin.sub, reason=reason)
-    return RedirectResponse(url="/admin/queue", status_code=303)
+    return RedirectResponse(url="/admin", status_code=303)
 
 
 @router.post("/match")
@@ -82,7 +82,7 @@ def create_match(
 ) -> RedirectResponse:
     svc.ensure_request_exists(request_id=request_id)
     svc.create_match(request_id=request_id, provider_id=provider_id, note=note, actor=admin.sub)
-    return RedirectResponse(url="/admin/queue", status_code=303)
+    return RedirectResponse(url="/admin", status_code=303)
 
 
 __all__ = ["router"]
