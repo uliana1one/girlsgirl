@@ -758,3 +758,17 @@ create policy requests_select_published on public.requests
     or public.is_admin()
     or status in ('pending', 'published')
   );
+
+-- ── 0025_waitlist ────────────────────────────────────────────────────────────
+create table if not exists public.waitlist (
+  id         uuid        primary key default gen_random_uuid(),
+  name       text        not null,
+  email      text        not null unique,
+  role       text        not null check (role in ('client', 'provider')),
+  services   text[]      not null default '{}',
+  area       text,
+  created_at timestamptz not null default now()
+);
+alter table public.waitlist enable row level security;
+create policy "waitlist_insert_public" on public.waitlist for insert with check (true);
+create policy "waitlist_select_admin"  on public.waitlist for select using (public.is_admin());

@@ -40,12 +40,12 @@ export function Navbar({ user }: NavbarProps) {
                 ))
               : (
                 <>
-                  {user && <Link href="/browse"    className="text-muted-foreground hover:text-foreground transition-colors">Browse</Link>}
-                  <Link     href="/blog"            className="text-muted-foreground hover:text-foreground transition-colors">Blog</Link>
+                  <Link href="/blog"            className="text-muted-foreground hover:text-foreground transition-colors">Blog</Link>
                   {user && <Link href="/dashboard" className="text-muted-foreground hover:text-foreground transition-colors">Dashboard</Link>}
                 </>
               )
             }
+            <Link href="/sf" className="text-muted-foreground hover:text-foreground transition-colors">Browse pros</Link>
           </div>
 
           {/* Desktop: auth actions */}
@@ -67,7 +67,7 @@ export function Navbar({ user }: NavbarProps) {
                 <Link href="/auth/login">
                   <Button variant="ghost" className="font-medium">Log In</Button>
                 </Link>
-                <Link href="/auth/sign-up">
+                <Link href="/#waitlist">
                   <Button className="rounded-full px-5 font-semibold">Get Started</Button>
                 </Link>
               </>
@@ -99,9 +99,9 @@ export function Navbar({ user }: NavbarProps) {
                 {link.label}
               </a>
             ))}
+            <Link href="/sf" onClick={() => setIsMenuOpen(false)}><Button variant="ghost" className="w-full justify-start">Browse pros</Button></Link>
             {!isLanding && user && (
               <>
-                <Link href="/browse"    onClick={() => setIsMenuOpen(false)}><Button variant="ghost" className="w-full justify-start">Browse</Button></Link>
                 <Link href="/blog"      onClick={() => setIsMenuOpen(false)}><Button variant="ghost" className="w-full justify-start">Blog</Button></Link>
                 <Link href="/dashboard" onClick={() => setIsMenuOpen(false)}><Button variant="ghost" className="w-full justify-start">Dashboard</Button></Link>
               </>
@@ -117,7 +117,7 @@ export function Navbar({ user }: NavbarProps) {
               ) : (
                 <>
                   <Link href="/auth/login"    onClick={() => setIsMenuOpen(false)}><Button variant="ghost"   className="w-full">Log In</Button></Link>
-                  <Link href="/auth/sign-up"  onClick={() => setIsMenuOpen(false)}><Button                   className="w-full rounded-full font-semibold">Get Started</Button></Link>
+                  <Link href="/#waitlist"  onClick={() => setIsMenuOpen(false)}><Button                   className="w-full rounded-full font-semibold">Get Started</Button></Link>
                 </>
               )}
             </div>

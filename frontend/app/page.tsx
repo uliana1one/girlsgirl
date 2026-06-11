@@ -9,8 +9,10 @@ import { LANDING_VIEW } from "@/lib/analytics-events"
 import { ArrowRight, Check, ShieldCheck, Sparkles } from "lucide-react"
 import {
   STATS, SERVICES, HOW_STEPS, SAFETY_CHECKS, SAFETY_CARD_ROWS,
-  PRO_PERKS, PROVIDER_CARDS, FOOTER_LINKS, TRUST_BADGES,
+  PRO_PERKS, PROVIDER_CARDS, TRUST_BADGES,
 } from "@/lib/landing-content"
+import { SiteFooter } from "@/components/site-footer"
+import { WaitlistForm } from "@/components/waitlist-form"
 
 // ─── Metadata ──────────────────────────────────────────────────────────────────
 
@@ -134,12 +136,12 @@ export default async function Home() {
                     </Link>
                   ) : (
                     <>
-                      <Link href="/auth/sign-up">
+                      <Link href="#waitlist">
                         <Button size="lg" className="rounded-full text-[15px] px-7 font-semibold">
-                          Join the Community <ArrowRight className="ml-2 h-4 w-4" />
+                          Join the Waitlist <ArrowRight className="ml-2 h-4 w-4" />
                         </Button>
                       </Link>
-                      <Link href="#providers">
+                      <Link href="#waitlist">
                         <Button size="lg" variant="outline" className="rounded-full text-[15px] px-7">
                           I&apos;m a provider
                         </Button>
@@ -356,7 +358,7 @@ export default async function Home() {
                     </li>
                   ))}
                 </ul>
-                <Link href="/auth/sign-up">
+                <Link href="#waitlist">
                   <Button
                     variant="outline"
                     className="rounded-full px-6 font-semibold"
@@ -370,96 +372,35 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* ── CTA ──────────────────────────────────────────────────────────── */}
-        <section className="py-20 px-4">
+        {/* ── Waitlist CTA ─────────────────────────────────────────────────── */}
+        <section id="waitlist" className="py-20 px-4">
           <div className="max-w-6xl mx-auto">
             <div className="bg-card border border-border rounded-[30px] py-14 px-[7%] text-center shadow-sm">
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary mb-3">
                 Join the community
               </p>
-              <h2 className="font-heading font-medium text-[clamp(28px,3.4vw,42px)] leading-[1.07] tracking-tight mb-4">
-                {c.cta_title ?? "Ready to Join?"}
+              <h2 className="font-heading font-medium text-[clamp(28px,3.4vw,42px)] leading-[1.07] tracking-tight mb-2">
+                {c.cta_title ?? "Join the waitlist"}
               </h2>
-              <p className="text-muted-foreground text-lg max-w-[34em] mx-auto mb-8">
-                {c.cta_body ?? "Be part of a community that's got your back. Whether you need help or want to help, we're stronger together."}
+              <p className="text-muted-foreground text-lg max-w-[34em] mx-auto">
+                {c.cta_body ?? "We're onboarding our first women — clients and pros alike. Grab your spot."}
               </p>
               {user ? (
-                <Link href="/dashboard">
-                  <Button size="lg" className="rounded-full text-[15px] px-8 font-semibold">
-                    Go to Dashboard <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                </Link>
-              ) : (
-                <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                  <Link href="/auth/sign-up">
+                <div className="mt-8">
+                  <Link href="/dashboard">
                     <Button size="lg" className="rounded-full text-[15px] px-8 font-semibold">
-                      Get Started Today <ArrowRight className="ml-2 h-4 w-4" />
-                    </Button>
-                  </Link>
-                  <Link href="/auth/login">
-                    <Button size="lg" variant="outline" className="rounded-full text-[15px] px-8">
-                      I Already Have an Account
+                      Go to Dashboard <ArrowRight className="ml-2 h-4 w-4" />
                     </Button>
                   </Link>
                 </div>
+              ) : (
+                <WaitlistForm />
               )}
-              <p className="text-xs text-muted-foreground mt-6">No spam. Women only.</p>
             </div>
           </div>
         </section>
 
-        {/* ── Rich footer ──────────────────────────────────────────────────── */}
-        <div className="py-16 px-4 border-t border-border">
-          <div className="max-w-6xl mx-auto">
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
-
-              <div className="col-span-2 lg:col-span-1">
-                <Link href="/" className="font-heading font-semibold text-2xl tracking-tight flex items-center gap-2.5 mb-3">
-                  <span className="w-7 h-7 rounded-full bg-gradient-to-br from-primary to-accent shrink-0" />
-                  Girl&apos;s Girl
-                </Link>
-                <p className="text-muted-foreground text-sm leading-relaxed max-w-[24em]">
-                  Home help, handled by women. Verified, trusted, booked in minutes.
-                </p>
-              </div>
-
-              <nav aria-label="Service links">
-                <h5 className="text-xs uppercase tracking-[0.12em] text-muted-foreground font-semibold mb-4">Services</h5>
-                {FOOTER_LINKS.services.map(link => (
-                  <a key={link.label} href={link.href} className="block text-sm text-muted-foreground hover:text-foreground transition-colors py-1">
-                    {link.label}
-                  </a>
-                ))}
-              </nav>
-
-              <nav aria-label="Platform links">
-                <h5 className="text-xs uppercase tracking-[0.12em] text-muted-foreground font-semibold mb-4">Platform</h5>
-                {FOOTER_LINKS.platform.map(link => (
-                  <Link key={link.label} href={link.href} className="block text-sm text-muted-foreground hover:text-foreground transition-colors py-1">
-                    {link.label}
-                  </Link>
-                ))}
-              </nav>
-
-              <nav aria-label="Legal links">
-                <h5 className="text-xs uppercase tracking-[0.12em] text-muted-foreground font-semibold mb-4">Legal</h5>
-                {FOOTER_LINKS.legal.map(link => (
-                  <Link key={link.label} href={link.href} className="block text-sm text-muted-foreground hover:text-foreground transition-colors py-1">
-                    {link.label}
-                  </Link>
-                ))}
-              </nav>
-            </div>
-
-            <div className="flex flex-wrap justify-between items-center pt-6 border-t border-border gap-3 text-xs text-muted-foreground">
-              <span>
-                © 2026 Girl&apos;s Girl · Women Supporting Women ·{" "}
-                <a href="mailto:zawulyana@gmail.com" className="hover:text-foreground transition-colors">zawulyana@gmail.com</a>
-              </span>
-              <span className="bg-[var(--plum-tint)] text-[var(--plum)] font-semibold px-3 py-1 rounded-full">Beta</span>
-            </div>
-          </div>
-        </div>
+        <SiteFooter />
 
       </main>
 
