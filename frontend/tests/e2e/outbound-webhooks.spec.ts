@@ -34,6 +34,7 @@ test.describe("Outbound webhooks (e2e stand-in for admin emails)", () => {
     await page.getByLabel(/full name/i).fill("Jane Doe")
     await page.getByLabel(/email/i).fill("jane@example.com")
     await page.getByLabel(/^password$/i).fill("supersecret")
+    await page.getByRole("checkbox").check()
     await page.getByRole("button", { name: /create account/i }).click()
 
     await expect(page.getByText(/^video verification$/i)).toBeVisible()
@@ -71,6 +72,14 @@ test.describe("Outbound webhooks (e2e stand-in for admin emails)", () => {
     await installSupabaseRoutes(page)
 
     await page.goto("/")
+
+    // Dismiss cookie consent banner so it doesn't intercept clicks on buttons below it.
+    const cookieBanner = page.getByRole("dialog", { name: /cookie consent/i })
+    await cookieBanner.waitFor({ state: "visible", timeout: 5_000 }).catch(() => null)
+    if (await cookieBanner.isVisible()) {
+      await page.getByRole("button", { name: /accept all cookies/i }).click()
+      await cookieBanner.waitFor({ state: "hidden" })
+    }
 
     await page.getByRole("button", { name: /send feedback/i }).first().click()
     await page.getByPlaceholder(/can't find a function/i).fill("E2E anonymous feedback")
