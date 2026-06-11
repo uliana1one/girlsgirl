@@ -28,6 +28,14 @@
 | 2c.14 | OG image — add a 1200×630 default og:image to root layout metadata; blog posts should use per-post cover image | TODO | Needs image asset; do before new domain launch |
 | 2c.15 | Sitemap — filter out `seo_noindex: true` posts; use fixed `lastModified` dates not `new Date()` | TODO | Restore sitemap fully as part of domain migration (2c.10 revert) |
 | 2c.16 | Blog/legal pages — add footer component; currently no footer since layout footer was removed (2c.11) | TODO | Do before new domain launch |
+| 2c.17 | Public services browse page `/sf` — filter bar, 5 mock provider cards, FAQ, internal links, BreadcrumbList + FAQPage + ItemList JSON-LD | ✅ Done | `app/sf/page.tsx`; SiteFooter extracted to shared component |
+| 2c.18 | Hestia landing page redesign — new palette (clay/plum/sage), Fraunces + Hanken Grotesk fonts, single source of truth `landing-content.ts`, rich 4-col footer, paper grain texture | ✅ Done | `app/page.tsx` full rewrite; `lib/landing-content.ts` new |
+| 2c.19 | Waitlist CTA — replace sign-up buttons with embedded waitlist form (name, email, role, services, area); `waitlist` table + RLS; migration `0025_waitlist.sql` | ✅ Done | `components/waitlist-form.tsx`, `app/actions/waitlist.ts` |
+| 2c.20 | All public CTAs redirected to `/#waitlist`; "Browse pros" navbar item → `/sf` | ✅ Done | |
+| 2c.21 | No-404 audit — Popular in SF links now use `?service=&hood=` query params; footer service links → `/sf?service=...`; footer platform anchors → `/#...` | ✅ Done | |
+| 2c.22 | Programmatic SEO pages — `/sf/[trade]`, `/sf/[trade]/[task]`, `/sf/[trade]/[task]/[hood]` — one page per trade×task×neighborhood | 🔴 TODO | Requires real provider data; do after DB schema for providers |
+| 2d.4 | Admin: manage provider profiles and cards — view, edit, feature or remove any pro's card | 🔴 TODO | Blocked on provider DB schema |
+| 2d.5 | Providers: self-service card editing — pros can update their own profile card from their dashboard | 🔴 TODO | Blocked on provider DB schema |
 | 2d | Administrator page — assign jobs, validate users, edit site content | ✅ Done | Rebuilt as standalone Next.js page; no FastAPI dependency |
 | 2d.1 | Page chrome — breadcrumbs on all pages, footer deduplication, legal pages get Navbar | ✅ Done | |
 | 2d.2 | Editable site content — `site_content` table + admin content tab + homepage reads from DB | ✅ Done | |

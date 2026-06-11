@@ -106,16 +106,16 @@ export const PRO_PERKS: readonly string[] = [
 
 export const FOOTER_LINKS = {
   services: [
-    { href: "#services", label: "Plumbing"    },
-    { href: "#services", label: "Handywork"   },
-    { href: "#services", label: "Cleaning"    },
-    { href: "#services", label: "Electrical"  },
+    { href: "/sf?service=plumbing",   label: "Plumbing"   },
+    { href: "/sf?service=handywork",  label: "Handywork"  },
+    { href: "/sf?service=cleaning",   label: "Cleaning"   },
+    { href: "/sf?service=electrical", label: "Electrical" },
   ],
   platform: [
-    { href: "#how",       label: "How it works"   },
-    { href: "#safety",    label: "Safety"         },
-    { href: "#providers", label: "For providers"  },
-    { href: "/blog",      label: "Blog"           },
+    { href: "/#how",       label: "How it works"  },
+    { href: "/#safety",    label: "Safety"        },
+    { href: "/#providers", label: "For providers" },
+    { href: "/blog",       label: "Blog"          },
   ],
   legal: [
     { href: "/terms",         label: "Terms & Conditions" },
