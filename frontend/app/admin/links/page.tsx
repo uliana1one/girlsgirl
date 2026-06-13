@@ -6,6 +6,7 @@ import { Breadcrumb } from "@/components/breadcrumb"
 import { Navbar } from "@/components/navbar"
 import { Button } from "@/components/ui/button"
 import { createClient } from "@/lib/supabase/server"
+import { SITE_URL, SITE_DOMAIN } from "@/lib/site"
 
 import { createLink, deleteLink, updateLink } from "./actions"
 
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://girlsgirl.vercel.app"
+const BASE = SITE_URL
 
 function fmtDate(iso: string) {
   return new Date(iso).toLocaleString("en-US", {
@@ -85,7 +86,7 @@ export default async function TrackingLinksPage() {
             </div>
             <div className="space-y-1">
               <label className="text-sm font-medium" htmlFor="code">
-                Slug <span className="text-muted-foreground font-normal">(girlsgirl.com/l/…)</span>
+                Slug <span className="text-muted-foreground font-normal">({SITE_DOMAIN}/l/…)</span>
               </label>
               <input
                 id="code" name="code" required placeholder="e.g. launch-sf"

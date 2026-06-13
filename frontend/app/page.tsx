@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -44,12 +45,12 @@ const jsonLd = {
     {
       "@type": "WebSite",
       name: "Girl's Girl",
-      url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://girlsgirl.vercel.app",
+      url: SITE_URL,
       potentialAction: {
         "@type": "SearchAction",
         target: {
           "@type": "EntryPoint",
-          urlTemplate: `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://girlsgirl.vercel.app"}/browse?q={search_term_string}`,
+          urlTemplate: `${SITE_URL}/browse?q={search_term_string}`,
         },
         "query-input": "required name=search_term_string",
       },
@@ -57,7 +58,7 @@ const jsonLd = {
     {
       "@type": "Organization",
       name: "Girl's Girl",
-      url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://girlsgirl.vercel.app",
+      url: SITE_URL,
       description: "A safe, verified women-only services marketplace connecting clients with trusted female professionals.",
       foundingDate: "2026",
     },

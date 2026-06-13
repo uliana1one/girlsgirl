@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site"
 import Link from "next/link"
 import { ChevronRight } from "lucide-react"
 
@@ -11,7 +12,7 @@ interface BreadcrumbProps {
 }
 
 export function Breadcrumb({ items }: BreadcrumbProps) {
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://girlsgirl.vercel.app"
+  const base = SITE_URL
   const allItems: BreadcrumbItem[] = [{ label: "Home", href: "/" }, ...items]
 
   const jsonLd = {
