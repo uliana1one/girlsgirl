@@ -1,14 +1,16 @@
 import type { MetadataRoute } from "next";
 
 import { createClient } from "@/lib/supabase/server";
+import { SITE_URL } from "@/lib/site";
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://girlsgirl.vercel.app";
+const BASE = SITE_URL;
 
-/** `2025-08-15T10:05:34+00:00` — Next.js passes strings through as-is. */
+/** Formats a Date as `2025-08-15T10:05:34+00:00` — Next.js passes strings through as-is. */
 const fmt = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "+00:00");
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = fmt(new Date());
+  // Legal pages last updated at launch; bump this when content changes.
   const legal = fmt(new Date("2026-06-05"));
 
   const staticPages: MetadataRoute.Sitemap = [
@@ -51,6 +53,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
+  // Only include posts that are published and not explicitly marked noindex.
   const supabase = await createClient();
   const { data } = await supabase
     .from("blog_posts")

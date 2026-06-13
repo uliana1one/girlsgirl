@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/server"
@@ -32,7 +33,7 @@ export default async function BlogPage() {
   const { data: { user } } = await supabase.auth.getUser()
   const posts = await getAllPostMeta()
 
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://girlsgirl.vercel.app"
+  const base = SITE_URL
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",

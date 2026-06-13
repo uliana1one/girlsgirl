@@ -246,6 +246,9 @@ export default async function AdminPage({
           <TabLink href="/admin?tab=blog" active={tab === "blog"} badge={blogPosts.filter(p => !p.published).length || undefined}>
             <BookOpen className="h-4 w-4" /> Blog
           </TabLink>
+          <Link href="/admin/links" className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+            <Globe className="h-4 w-4" /> Tracking Links
+          </Link>
         </div>
 
         {/* ── Users tab ─────────────────────────────────────────────────────── */}

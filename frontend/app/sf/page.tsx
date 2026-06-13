@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site"
 import type { Metadata } from "next"
 import { createClient } from "@/lib/supabase/server"
 import { Navbar } from "@/components/navbar"
@@ -38,7 +39,7 @@ export default async function SFServicesPage({ searchParams }: PageProps) {
     searchParams,
   ])
 
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://girlsgirl.vercel.app"
+  const base = SITE_URL
 
   const itemListJsonLd = {
     "@context": "https://schema.org",
