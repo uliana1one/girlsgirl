@@ -800,8 +800,10 @@ create table if not exists public.link_clicks (
 alter table public.tracking_links enable row level security;
 alter table public.link_clicks    enable row level security;
 
--- Admins can do everything with links.
-create policy "links_admin_all"  on public.tracking_links for all  using (public.is_admin());
+-- Anyone can read links (needed for the public redirect route — target URLs aren't sensitive).
+create policy "links_select_public" on public.tracking_links for select using (true);
+-- Admins can create, update, and delete links.
+create policy "links_admin_write"   on public.tracking_links for all  using (public.is_admin()) with check (public.is_admin());
 
 -- The redirect route inserts clicks without auth; admins can read them.
 create policy "clicks_insert_public" on public.link_clicks for insert with check (true);
