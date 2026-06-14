@@ -8,11 +8,17 @@ import { LogOut, Menu, X } from "lucide-react"
 import { useState } from "react"
 import { LANDING_NAV_LINKS } from "@/lib/landing-content"
 
-interface NavbarProps {
-  user: User | null
+interface NavLink {
+  href: string
+  label: string
 }
 
-export function Navbar({ user }: NavbarProps) {
+interface NavbarProps {
+  user: User | null
+  navLinks?: readonly NavLink[]
+}
+
+export function Navbar({ user, navLinks = LANDING_NAV_LINKS }: NavbarProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const pathname = usePathname()
   const isLanding = pathname === "/"
@@ -33,7 +39,7 @@ export function Navbar({ user }: NavbarProps) {
           {/* Desktop: section links (landing) or app links (inner pages) */}
           <div className="hidden md:flex items-center gap-7 font-medium text-[15px]">
             {isLanding
-              ? LANDING_NAV_LINKS.map(link => (
+              ? navLinks.map(link => (
                   <a key={link.href} href={link.href} className="text-muted-foreground hover:text-foreground transition-colors">
                     {link.label}
                   </a>
@@ -89,7 +95,7 @@ export function Navbar({ user }: NavbarProps) {
         {/* Mobile menu */}
         {isMenuOpen && (
           <div className="md:hidden py-4 border-t border-border flex flex-col gap-1">
-            {isLanding && LANDING_NAV_LINKS.map(link => (
+            {isLanding && navLinks.map(link => (
               <a
                 key={link.href}
                 href={link.href}

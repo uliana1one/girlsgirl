@@ -1,7 +1,10 @@
 import Link from "next/link"
-import { FOOTER_LINKS } from "@/lib/landing-content"
 
-export function SiteFooter() {
+import { getLandingContent } from "@/lib/cms/landing"
+
+export async function SiteFooter() {
+  const landing = await getLandingContent()
+
   return (
     <div className="py-16 px-4 border-t border-border">
       <div className="max-w-6xl mx-auto">
@@ -13,13 +16,13 @@ export function SiteFooter() {
               Girl&apos;s Girl
             </Link>
             <p className="text-muted-foreground text-sm leading-relaxed max-w-[24em]">
-              Home help, handled by women. Verified, trusted, booked in minutes.
+              {landing.footerTagline}
             </p>
           </div>
 
           <nav aria-label="Service links">
             <h5 className="text-xs uppercase tracking-[0.12em] text-muted-foreground font-semibold mb-4">Services</h5>
-            {FOOTER_LINKS.services.map(link => (
+            {landing.footerLinks.services.map(link => (
               <a key={link.label} href={link.href} className="block text-sm text-muted-foreground hover:text-foreground transition-colors py-1">
                 {link.label}
               </a>
@@ -28,7 +31,7 @@ export function SiteFooter() {
 
           <nav aria-label="Platform links">
             <h5 className="text-xs uppercase tracking-[0.12em] text-muted-foreground font-semibold mb-4">Platform</h5>
-            {FOOTER_LINKS.platform.map(link => (
+            {landing.footerLinks.platform.map(link => (
               <Link key={link.label} href={link.href} className="block text-sm text-muted-foreground hover:text-foreground transition-colors py-1">
                 {link.label}
               </Link>
@@ -37,7 +40,7 @@ export function SiteFooter() {
 
           <nav aria-label="Legal links">
             <h5 className="text-xs uppercase tracking-[0.12em] text-muted-foreground font-semibold mb-4">Legal</h5>
-            {FOOTER_LINKS.legal.map(link => (
+            {landing.footerLinks.legal.map(link => (
               <Link key={link.label} href={link.href} className="block text-sm text-muted-foreground hover:text-foreground transition-colors py-1">
                 {link.label}
               </Link>

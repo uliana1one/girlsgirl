@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
-import { createClient } from "@/lib/supabase/server";
-import { SITE_URL } from "@/lib/site";
+import { getPublishedPostsForSitemap } from "@/lib/blog"
+import { SITE_URL } from "@/lib/site"
 
 const BASE = SITE_URL;
 
@@ -53,22 +53,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  // Only include posts that are published and not explicitly marked noindex.
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("blog_posts")
-    .select("slug, updated_at, published_at")
-    .eq("published", true)
-    .eq("seo_noindex", false);
-
-  const posts = (data ?? []).map((post) => ({
+  const posts = await getPublishedPostsForSitemap()
+  const postEntries = posts.map((post) => ({
     url: `${BASE}/blog/${post.slug}`,
-    lastModified: fmt(
-      new Date(post.updated_at ?? post.published_at ?? Date.now())
-    ),
+    lastModified: fmt(new Date(post.updatedAt)),
     changeFrequency: "monthly" as const,
     priority: 0.7,
   }));
 
-  return [...staticPages, ...posts];
+  return [...staticPages, ...postEntries];
 }

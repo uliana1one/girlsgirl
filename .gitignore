@@ -24,6 +24,7 @@ htmlcov/
 node_modules/
 .next/
 out/
+.pnpm-store
 
 # Vercel
 .vercel/
