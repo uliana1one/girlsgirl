@@ -205,7 +205,7 @@ export interface Page {
   id: number;
   title: string;
   /**
-   * URL path without slash, e.g. terms, privacy, cookies, accessibility
+   * URL path without slash, e.g. terms, authors/sarah-mitchell
    */
   slug: string;
   metaDescription?: string | null;
@@ -215,8 +215,13 @@ export interface Page {
   dateLabel?: string | null;
   dateValue?: string | null;
   html: string;
+  /**
+   * Optional schema.org JSON object (without <script> tags). Paste @graph blocks for ProfilePage, Article, FAQPage, etc.
+   */
+  jsonLd?: string | null;
   updatedAt: string;
   createdAt: string;
+  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -370,8 +375,10 @@ export interface PagesSelect<T extends boolean = true> {
   dateLabel?: T;
   dateValue?: T;
   html?: T;
+  jsonLd?: T;
   updatedAt?: T;
   createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

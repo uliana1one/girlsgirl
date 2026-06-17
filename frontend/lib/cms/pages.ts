@@ -1,96 +1,125 @@
-import { cache } from 'react'
+import { draftMode } from "next/headers";
+import { cache } from "react";
 
-import { cmsUnavailable, getCms } from './payload'
+import { cmsUnavailable, getCms } from "./payload";
+import { parseJsonLd } from "./json-ld";
 
 export interface CmsPage {
-  slug: string
-  title: string
-  metaDescription: string
-  dateLabel: string
-  dateValue: string
-  html: string
+  slug: string;
+  title: string;
+  metaDescription: string;
+  dateLabel: string;
+  dateValue: string;
+  html: string;
+  jsonLd: Record<string, unknown> | null;
 }
 
 const FALLBACK_PAGES: Record<string, CmsPage> = {
   terms: {
-    slug: 'terms',
-    title: 'Terms & Conditions',
+    slug: "terms",
+    title: "Terms & Conditions",
     metaDescription:
       "Read the Terms & Conditions governing use of the Girl's Girl platform — eligibility, acceptable use, provider obligations, and your rights.",
-    dateLabel: 'Effective date',
-    dateValue: 'June 5, 2026',
+    dateLabel: "Effective date",
+    dateValue: "June 5, 2026",
     html: `<section class="space-y-4"><h2 class="text-xl font-semibold">1. Acceptance</h2><p class="text-muted-foreground">By creating an account on Girl's Girl ("Platform") you agree to these Terms. If you do not agree, do not use the Platform.</p></section>`,
+    jsonLd: null,
   },
   privacy: {
-    slug: 'privacy',
-    title: 'Privacy Policy',
+    slug: "privacy",
+    title: "Privacy Policy",
     metaDescription:
       "How Girl's Girl collects, uses, and protects your personal data. Covers data processors, retention periods, and your rights under GDPR and CCPA.",
-    dateLabel: 'Effective date',
-    dateValue: 'June 5, 2026',
+    dateLabel: "Effective date",
+    dateValue: "June 5, 2026",
     html: `<p class="text-muted-foreground">Privacy policy content is managed in Payload CMS at /cms.</p>`,
+    jsonLd: null,
   },
   cookies: {
-    slug: 'cookies',
-    title: 'Cookie Policy',
+    slug: "cookies",
+    title: "Cookie Policy",
     metaDescription:
       "Girl's Girl cookie policy: what cookies we use, why, and how to control them.",
-    dateLabel: 'Effective date',
-    dateValue: 'June 5, 2026',
+    dateLabel: "Effective date",
+    dateValue: "June 5, 2026",
     html: `<p class="text-muted-foreground">Cookie policy content is managed in Payload CMS at /cms.</p>`,
+    jsonLd: null,
   },
   accessibility: {
-    slug: 'accessibility',
-    title: 'Accessibility Statement',
+    slug: "accessibility",
+    title: "Accessibility Statement",
     metaDescription:
       "Girl's Girl accessibility statement: our WCAG 2.1 AA commitment.",
-    dateLabel: 'Last reviewed',
-    dateValue: 'June 5, 2026',
+    dateLabel: "Last reviewed",
+    dateValue: "June 5, 2026",
     html: `<p class="text-muted-foreground">Accessibility statement content is managed in Payload CMS at /cms.</p>`,
+    jsonLd: null,
   },
+};
+
+const STATIC_PAGE_ROUTES = new Set([
+  "terms",
+  "privacy",
+  "cookies",
+  "accessibility",
+]);
+
+function mapPageDoc(doc: Record<string, unknown>): CmsPage {
+  return {
+    slug: doc.slug as string,
+    title: doc.title as string,
+    metaDescription: (doc.metaDescription as string) ?? "",
+    dateLabel: (doc.dateLabel as string) ?? "Effective date",
+    dateValue: (doc.dateValue as string) ?? "",
+    html: doc.html as string,
+    jsonLd: parseJsonLd(doc.jsonLd as string | undefined),
+  };
 }
 
-const STATIC_PAGE_ROUTES = new Set(['terms', 'privacy', 'cookies', 'accessibility'])
+async function isDraftPreview(): Promise<boolean> {
+  const { isEnabled } = await draftMode();
+  return isEnabled;
+}
 
 export const getCmsPageSlugs = cache(async (): Promise<string[]> => {
   try {
-    const cms = await getCms()
+    const cms = await getCms();
     const { docs } = await cms.find({
-      collection: 'pages',
+      collection: "pages",
       limit: 200,
       pagination: false,
-    })
+      where: { _status: { equals: "published" } },
+    });
     return docs
       .map((doc) => doc.slug as string)
-      .filter((slug) => slug && !STATIC_PAGE_ROUTES.has(slug))
+      .filter((slug) => slug && !STATIC_PAGE_ROUTES.has(slug));
   } catch (error) {
-    if (cmsUnavailable(error)) return []
-    console.error('[cms] page slugs:', error)
-    return []
+    if (cmsUnavailable(error)) return [];
+    console.error("[cms] page slugs:", error);
+    return [];
   }
-})
+});
 
-export const getCmsPage = cache(async (slug: string): Promise<CmsPage | null> => {
-  try {
-    const cms = await getCms()
-    const { docs } = await cms.find({
-      collection: 'pages',
-      where: { slug: { equals: slug } },
-      limit: 1,
-    })
-    const doc = docs[0]
-    if (!doc) return FALLBACK_PAGES[slug] ?? null
-    return {
-      slug: doc.slug as string,
-      title: doc.title as string,
-      metaDescription: (doc.metaDescription as string) ?? '',
-      dateLabel: (doc.dateLabel as string) ?? 'Effective date',
-      dateValue: (doc.dateValue as string) ?? '',
-      html: doc.html as string,
+export const getCmsPage = cache(
+  async (slug: string): Promise<CmsPage | null> => {
+    const draft = await isDraftPreview();
+
+    try {
+      const cms = await getCms();
+      const { docs } = await cms.find({
+        collection: "pages",
+        where: { slug: { equals: slug } },
+        limit: 1,
+        draft,
+        overrideAccess: draft,
+      });
+      const doc = docs[0];
+      if (!doc) return draft ? null : FALLBACK_PAGES[slug] ?? null;
+      return mapPageDoc(doc as unknown as Record<string, unknown>);
+    } catch (error) {
+      if (cmsUnavailable(error)) return FALLBACK_PAGES[slug] ?? null;
+      console.error(`[cms] page ${slug}:`, error);
+      return draft ? null : FALLBACK_PAGES[slug] ?? null;
     }
-  } catch (error) {
-    if (cmsUnavailable(error)) return FALLBACK_PAGES[slug] ?? null
-    console.error(`[cms] page ${slug}:`, error)
-    return FALLBACK_PAGES[slug] ?? null
   }
-})
+);

@@ -3,8 +3,14 @@ import type { Access, FieldAccess } from 'payload'
 /** Any authenticated Payload CMS user. */
 export const isLoggedIn: Access = ({ req: { user } }) => Boolean(user)
 
-/** Public read for published frontend content; writes require login. */
+/** Public read for globals/media; writes require login. */
 export const publicRead: Access = () => true
+
+/** Pages: anonymous users only see published versions. */
+export const publishedPageRead: Access = ({ req: { user } }) => {
+  if (user) return true
+  return { _status: { equals: 'published' } }
+}
 
 /** First account bootstrap only, then admins must create additional users. */
 export const canRegisterUser: Access = async ({ req }) => {

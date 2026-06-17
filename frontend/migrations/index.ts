@@ -1,5 +1,6 @@
 import * as migration_20260614_151841_initial from './20260614_151841_initial';
 import * as migration_20260614_152028_initial from './20260614_152028_initial';
+import * as migration_20260617_184211_pages_drafts from './20260617_184211_pages_drafts';
 
 export const migrations = [
   {
@@ -10,6 +11,11 @@ export const migrations = [
   {
     up: migration_20260614_152028_initial.up,
     down: migration_20260614_152028_initial.down,
-    name: '20260614_152028_initial'
+    name: '20260614_152028_initial',
+  },
+  {
+    up: migration_20260617_184211_pages_drafts.up,
+    down: migration_20260617_184211_pages_drafts.down,
+    name: '20260617_184211_pages_drafts'
   },
 ];

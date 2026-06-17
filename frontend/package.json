@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev --experimental-https",
+    "dev": "cross-env NODE_OPTIONS=--no-deprecation next dev",
     "build": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap && cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next build",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
@@ -15,6 +15,7 @@
     "cms:migrate": "cross-env NODE_OPTIONS=--no-deprecation node --env-file=.env.local ./node_modules/payload/bin.js migrate",
     "cms:migrate:create": "cross-env NODE_OPTIONS=--no-deprecation node --env-file=.env.local ./node_modules/payload/bin.js migrate:create",
     "seed:cms": "cross-env NODE_OPTIONS=--no-deprecation node --env-file=.env.local ./node_modules/tsx/dist/cli.mjs scripts/seed-payload.mts",
+    "cms:import-page": "cross-env NODE_OPTIONS=--no-deprecation node --env-file=.env.local ./node_modules/tsx/dist/cli.mjs scripts/import-page-html.mts",
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
@@ -26,6 +27,7 @@
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
     "@payloadcms/db-postgres": "^3.85.1",
+    "@payloadcms/live-preview-react": "^3.85.1",
     "@payloadcms/next": "^3.85.1",
     "@payloadcms/richtext-lexical": "^3.85.1",
     "@payloadcms/ui": "^3.85.1",

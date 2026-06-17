@@ -127,9 +127,14 @@ async function seed() {
       html: `<p class="text-muted-foreground">Edit this page in Payload CMS → Pages → ${page.title}.</p>`,
     }
     if (existing.docs[0]) {
-      await payload.update({ collection: 'pages', id: existing.docs[0].id, data })
+      await payload.update({
+        collection: 'pages',
+        id: existing.docs[0].id,
+        data,
+        draft: false,
+      })
     } else {
-      await payload.create({ collection: 'pages', data })
+      await payload.create({ collection: 'pages', data, draft: false })
     }
   }
   console.log('✓ legal pages (terms, privacy, cookies, accessibility)')

@@ -1,37 +1,91 @@
 import type { User } from '@supabase/supabase-js'
 
-import { Breadcrumb } from '@/components/breadcrumb'
+import { Breadcrumb, type BreadcrumbItem } from '@/components/breadcrumb'
+import { CmsRichHtml } from '@/components/cms/cms-rich-html'
+import { JsonLdScript } from '@/components/cms/json-ld-script'
 import { NavbarWrapper } from '@/components/navbar-wrapper'
+import { SiteFooter } from '@/components/site-footer'
 import type { CmsPage } from '@/lib/cms/pages'
 
 interface LegalPageViewProps {
   user: User | null
   page: CmsPage
   breadcrumbLabel: string
+  isDraftPreview?: boolean
 }
 
-export function LegalPageView({ user, page, breadcrumbLabel }: LegalPageViewProps) {
+function isRichCmsPage(page: CmsPage): boolean {
+  const legalSlugs = new Set(['terms', 'privacy', 'cookies', 'accessibility'])
+  if (legalSlugs.has(page.slug)) return false
+
+  return (
+    page.slug.startsWith('authors/') ||
+    page.html.includes('gg-page') ||
+    page.html.includes('author-page')
+  )
+}
+
+function breadcrumbItemsForPage(page: CmsPage, breadcrumbLabel: string): BreadcrumbItem[] {
+  if (page.slug.startsWith('authors/')) {
+    return [{ label: 'Authors', href: '/authors' }, { label: breadcrumbLabel }]
+  }
+  return [{ label: breadcrumbLabel }]
+}
+
+export function LegalPageView({
+  user,
+  page,
+  breadcrumbLabel,
+  isDraftPreview = false,
+}: LegalPageViewProps) {
+  const rich = isRichCmsPage(page)
+  const authorPage = page.slug.startsWith('authors/') || page.html.includes('author-page')
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      <NavbarWrapper user={user} />
-      <div className="max-w-3xl mx-auto w-full px-4 py-12 space-y-8">
-        <Breadcrumb items={[{ label: breadcrumbLabel }]} />
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">{page.title}</h1>
-          {page.dateValue && (
-            <p className="text-sm text-muted-foreground mt-2">
-              {page.dateLabel}: {page.dateValue}
-            </p>
-          )}
-        </div>
+      {page.jsonLd && <JsonLdScript data={page.jsonLd} />}
+      {isDraftPreview && (
         <div
-          className="prose prose-neutral max-w-none space-y-8
+          className="bg-amber-400 text-amber-950 text-center py-2 px-4 text-sm font-medium"
+          role="status"
+        >
+          Draft preview — this version is not visible on the live site until you publish.
+        </div>
+      )}
+      <NavbarWrapper user={user} />
+      {rich ? (
+        <div className="w-full flex-1 py-8 sm:py-10">
+          <div className="gg-page">
+            <div className="wrap">
+              <Breadcrumb items={breadcrumbItemsForPage(page, breadcrumbLabel)} />
+            </div>
+          </div>
+          <CmsRichHtml
+            html={page.html}
+            className={`cms-rich-html gg-page${authorPage ? ' author-page' : ''}`}
+          />
+        </div>
+      ) : (
+        <div className="max-w-3xl mx-auto w-full px-4 py-12 space-y-8 flex-1">
+          <Breadcrumb items={breadcrumbItemsForPage(page, breadcrumbLabel)} />
+          <div>
+            <h1 className="text-3xl font-bold text-foreground">{page.title}</h1>
+            {page.dateValue && (
+              <p className="text-sm text-muted-foreground mt-2">
+                {page.dateLabel}: {page.dateValue}
+              </p>
+            )}
+          </div>
+          <div
+            className="prose prose-neutral max-w-none space-y-8
             prose-headings:font-semibold prose-headings:text-foreground
             prose-p:text-muted-foreground prose-a:text-primary prose-a:underline
             prose-li:text-muted-foreground prose-strong:text-foreground"
-          dangerouslySetInnerHTML={{ __html: page.html }}
-        />
-      </div>
+            dangerouslySetInnerHTML={{ __html: page.html }}
+          />
+        </div>
+      )}
+      {rich && <SiteFooter />}
     </div>
   )
 }
