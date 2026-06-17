@@ -19,6 +19,8 @@ import { SIGNUP_COMPLETE, SIGNUP_START } from "@/lib/analytics-events"
 import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react"
 
 export default function SignUpPage() {
+  useEffect(() => { window.location.replace("/#waitlist") }, [])
+
   const router = useRouter()
   const [step, setStep] = useState<1 | 2>(1)
   const [email, setEmail] = useState("")
