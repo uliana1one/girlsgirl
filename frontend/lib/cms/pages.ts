@@ -64,6 +64,22 @@ const STATIC_PAGE_ROUTES = new Set([
   "accessibility",
 ]);
 
+/** Replace hardcoded dates in imported gg HTML with CMS date fields. */
+export function applyCmsDatesToHtml(
+  html: string,
+  dateLabel: string,
+  dateValue: string,
+): string {
+  const value = dateValue.trim();
+  if (!value) return html;
+  const label = dateLabel.trim() || "Effective date";
+  const replacement = `${label}: ${value}`;
+  return html
+    .replace(/Last updated:\s*[^<\n]+/gi, replacement)
+    .replace(/Last reviewed:\s*[^<\n]+/gi, replacement)
+    .replace(/Effective date:\s*[^<\n]+/gi, replacement);
+}
+
 function mapPageDoc(doc: Record<string, unknown>): CmsPage {
   return {
     slug: doc.slug as string,
@@ -81,23 +97,44 @@ async function isDraftPreview(): Promise<boolean> {
   return isEnabled;
 }
 
-export const getCmsPageSlugs = cache(async (): Promise<string[]> => {
+const DEFAULT_SITEMAP_PRIORITY = 0.7;
+
+function normalizeSitemapPriority(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return DEFAULT_SITEMAP_PRIORITY;
+  }
+  return Math.min(1, Math.max(0, value));
+}
+
+export const getPublishedPagesForSitemap = cache(async () => {
   try {
     const cms = await getCms();
     const { docs } = await cms.find({
       collection: "pages",
-      limit: 200,
+      limit: 500,
       pagination: false,
       where: { _status: { equals: "published" } },
     });
     return docs
-      .map((doc) => doc.slug as string)
-      .filter((slug) => slug && !STATIC_PAGE_ROUTES.has(slug));
+      .map((doc) => ({
+        slug: doc.slug as string,
+        priority: normalizeSitemapPriority(doc.sitemapPriority),
+        updatedAt:
+          (doc.updatedAt as string) ??
+          (doc.createdAt as string) ??
+          new Date().toISOString(),
+      }))
+      .filter((page) => page.slug && !STATIC_PAGE_ROUTES.has(page.slug));
   } catch (error) {
     if (cmsUnavailable(error)) return [];
-    console.error("[cms] page slugs:", error);
+    console.error("[cms] pages for sitemap:", error);
     return [];
   }
+});
+
+export const getCmsPageSlugs = cache(async (): Promise<string[]> => {
+  const pages = await getPublishedPagesForSitemap();
+  return pages.map((page) => page.slug);
 });
 
 export const getCmsPage = cache(

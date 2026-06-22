@@ -5,7 +5,7 @@ import { CmsRichHtml } from '@/components/cms/cms-rich-html'
 import { JsonLdScript } from '@/components/cms/json-ld-script'
 import { NavbarWrapper } from '@/components/navbar-wrapper'
 import { SiteFooter } from '@/components/site-footer'
-import type { CmsPage } from '@/lib/cms/pages'
+import { applyCmsDatesToHtml, type CmsPage } from '@/lib/cms/pages'
 
 interface LegalPageViewProps {
   user: User | null
@@ -37,6 +37,7 @@ export function LegalPageView({
 }: LegalPageViewProps) {
   const rich = isRichCmsPage(page)
   const authorPage = page.slug.startsWith('authors/') || page.html.includes('author-page')
+  const bodyHtml = applyCmsDatesToHtml(page.html, page.dateLabel, page.dateValue)
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
@@ -58,7 +59,7 @@ export function LegalPageView({
             </div>
           </div>
           <CmsRichHtml
-            html={page.html}
+            html={bodyHtml}
             className={`cms-rich-html gg-page${authorPage ? ' author-page' : ''}`}
           />
         </div>
@@ -78,7 +79,7 @@ export function LegalPageView({
             prose-headings:font-semibold prose-headings:text-foreground
             prose-p:text-muted-foreground prose-a:text-primary prose-a:underline
             prose-li:text-muted-foreground prose-strong:text-foreground"
-            dangerouslySetInnerHTML={{ __html: page.html }}
+            dangerouslySetInnerHTML={{ __html: bodyHtml }}
           />
         </div>
       )}

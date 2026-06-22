@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { getPublishedPagesForSitemap } from "@/lib/cms/pages";
 import { getPublishedPostsForSitemap } from "@/lib/blog"
 import { SITE_URL } from "@/lib/site"
 
@@ -61,5 +62,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  return [...staticPages, ...postEntries];
+  const cmsPages = await getPublishedPagesForSitemap()
+  const cmsEntries = cmsPages.map((page) => ({
+    url: `${BASE}/${page.slug}`,
+    lastModified: fmt(new Date(page.updatedAt)),
+    changeFrequency: "monthly" as const,
+    priority: page.priority,
+  }));
+
+  return [...staticPages, ...postEntries, ...cmsEntries];
 }

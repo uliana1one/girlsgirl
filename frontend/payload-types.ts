@@ -210,6 +210,10 @@ export interface Page {
   slug: string;
   metaDescription?: string | null;
   /**
+   * Sitemap priority (0–1). Used in sitemap.xml.
+   */
+  sitemapPriority?: number | null;
+  /**
    * Shown above body, e.g. "Effective date" or "Last reviewed"
    */
   dateLabel?: string | null;
@@ -372,6 +376,7 @@ export interface PagesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   metaDescription?: T;
+  sitemapPriority?: T;
   dateLabel?: T;
   dateValue?: T;
   html?: T;

@@ -81,6 +81,17 @@ export const Pages: CollectionConfig = {
       type: "textarea",
     },
     {
+      name: "sitemapPriority",
+      type: "number",
+      defaultValue: 0.7,
+      min: 0,
+      max: 1,
+      admin: {
+        description: "Sitemap priority (0–1). Used in sitemap.xml.",
+        step: 0.1,
+      },
+    },
+    {
       name: "dateLabel",
       type: "text",
       defaultValue: "Effective date",
