@@ -1,4 +1,5 @@
 import { SITE_URL } from '@/lib/site'
+import { appendVercelProtectionBypass } from '@/lib/vercel-protection-bypass'
 
 export function cmsPagePath(slug: string): string {
   return `/${slug}`
@@ -12,5 +13,5 @@ export function cmsPagePreviewUrl(slug: string): string {
     path: cmsPagePath(slug),
     previewSecret: process.env.PREVIEW_SECRET ?? '',
   })
-  return `${SITE_URL}/preview?${params.toString()}`
+  return appendVercelProtectionBypass(`${SITE_URL}/preview?${params.toString()}`)
 }

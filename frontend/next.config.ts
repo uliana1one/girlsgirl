@@ -12,6 +12,17 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   allowedDevOrigins: ['127.0.0.1', 'localhost'],
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          // Allow Payload Live Preview iframe (/cms → same-origin page).
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+        ],
+      },
+    ]
+  },
   images: {
     remotePatterns: [
       {

@@ -14,15 +14,12 @@ interface LegalPageViewProps {
   isDraftPreview?: boolean
 }
 
-function isRichCmsPage(page: CmsPage): boolean {
-  const legalSlugs = new Set(['terms', 'privacy', 'cookies', 'accessibility'])
-  if (legalSlugs.has(page.slug)) return false
+const LEGAL_PAGE_SLUGS = new Set(['terms', 'privacy', 'cookies', 'accessibility'])
 
-  return (
-    page.slug.startsWith('authors/') ||
-    page.html.includes('gg-page') ||
-    page.html.includes('author-page')
-  )
+function isRichCmsPage(page: CmsPage): boolean {
+  // Imported gg HTML never stores `gg-page` on the body (wrapper is added by CmsRichHtml).
+  // All marketing/author pages need the rich layout; only legal docs use prose.
+  return !LEGAL_PAGE_SLUGS.has(page.slug)
 }
 
 function breadcrumbItemsForPage(page: CmsPage, breadcrumbLabel: string): BreadcrumbItem[] {
