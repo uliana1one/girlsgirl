@@ -7,6 +7,7 @@ import { CookieConsentBanner } from '@/components/cookie-consent-banner'
 
 import '../globals.css'
 import '@/styles/cms-gg-page.css'
+import '@/styles/cms-legal-pp.css'
 
 /** Absolute URLs for metadata (icons, OG). Set NEXT_PUBLIC_SITE_URL on Vercel for production. */
 function metadataBaseUrl(): URL {
