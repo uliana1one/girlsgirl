@@ -1,18 +1,20 @@
-import { SITE_URL } from "@/lib/site"
-import type { Metadata } from "next"
-import { createClient } from "@/lib/supabase/server"
-import { NavbarWrapper } from "@/components/navbar-wrapper"
-import { Breadcrumb } from "@/components/breadcrumb"
-import { SiteFooter } from "@/components/site-footer"
-import { ServicesPageClient } from "@/components/services/services-page-client"
-import { getSfPageContent } from "@/lib/cms/sf"
+import { SITE_URL } from "@/lib/site";
+import type { Metadata } from "next";
+import { createClient } from "@/lib/supabase/server";
+import { NavbarWrapper } from "@/components/navbar-wrapper";
+import { Breadcrumb } from "@/components/breadcrumb";
+import { SiteFooter } from "@/components/site-footer";
+import { ServicesPageClient } from "@/components/services/services-page-client";
+import { getSfPageContent } from "@/lib/cms/sf";
 
 type PageProps = {
-  searchParams: Promise<{ service?: string; hood?: string }>
-}
+  searchParams: Promise<{ service?: string; hood?: string }>;
+};
+
+const DEFAULT_OG_IMAGE = "/gg_og.png";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const sf = await getSfPageContent()
+  const sf = await getSfPageContent();
   return {
     title: sf.metaTitle,
     description: sf.metaDescription,
@@ -21,8 +23,15 @@ export async function generateMetadata(): Promise<Metadata> {
       title: `${sf.metaTitle} — Girl's Girl`,
       description: sf.metaDescription,
       type: "website",
+      images: [DEFAULT_OG_IMAGE],
     },
-  }
+    twitter: {
+      card: "summary_large_image",
+      title: `${sf.metaTitle} — Girl's Girl`,
+      description: sf.metaDescription,
+      images: [DEFAULT_OG_IMAGE],
+    },
+  };
 }
 
 export default async function SFServicesPage({ searchParams }: PageProps) {
@@ -30,9 +39,11 @@ export default async function SFServicesPage({ searchParams }: PageProps) {
     getSfPageContent(),
     searchParams,
     createClient(),
-  ])
-  const { data: { user } } = await supabase.auth.getUser()
-  const base = SITE_URL
+  ]);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const base = SITE_URL;
 
   const itemListJsonLd = {
     "@context": "https://schema.org",
@@ -45,31 +56,39 @@ export default async function SFServicesPage({ searchParams }: PageProps) {
       name: `${p.name} — ${p.role} in ${p.neighborhoodLabel}`,
       url: `${base}/${sf.city.slug}`,
     })),
-  }
+  };
 
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: sf.faq.map(item => ({
+    mainEntity: sf.faq.map((item) => ({
       "@type": "Question",
       name: item.question,
       acceptedAnswer: { "@type": "Answer", text: item.answer },
     })),
-  }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
 
       <NavbarWrapper user={user} />
 
       <main className="flex-1">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6">
-          <Breadcrumb items={[
-            { label: sf.city.name, href: `/${sf.city.slug}` },
-            { label: "Female home-service pros" },
-          ]} />
+          <Breadcrumb
+            items={[
+              { label: sf.city.name, href: `/${sf.city.slug}` },
+              { label: "Female home-service pros" },
+            ]}
+          />
 
           <div className="mt-6">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary mb-2">
@@ -94,11 +113,16 @@ export default async function SFServicesPage({ searchParams }: PageProps) {
         />
 
         <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 border-t border-border">
-          <h2 className="font-heading font-medium text-xl mb-5">Popular in {sf.city.name}</h2>
+          <h2 className="font-heading font-medium text-xl mb-5">
+            Popular in {sf.city.name}
+          </h2>
           <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2 list-none p-0 m-0">
-            {sf.internalLinks.map(link => (
+            {sf.internalLinks.map((link) => (
               <li key={link.href}>
-                <a href={link.href} className="block text-sm text-primary hover:underline py-1">
+                <a
+                  href={link.href}
+                  className="block text-sm text-primary hover:underline py-1"
+                >
                   {link.label}
                 </a>
               </li>
@@ -107,9 +131,11 @@ export default async function SFServicesPage({ searchParams }: PageProps) {
         </section>
 
         <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 border-t border-border">
-          <h2 className="font-heading font-medium text-xl mb-5">Browse by neighborhood</h2>
+          <h2 className="font-heading font-medium text-xl mb-5">
+            Browse by neighborhood
+          </h2>
           <div className="flex flex-wrap gap-2">
-            {sf.hoodBrowse.map(hood => (
+            {sf.hoodBrowse.map((hood) => (
               <a
                 key={hood.slug}
                 href={`/${sf.city.slug}?hood=${hood.slug}`}
@@ -126,9 +152,13 @@ export default async function SFServicesPage({ searchParams }: PageProps) {
             {sf.seoProse.map((block, i) => (
               <div key={i}>
                 {block.heading && (
-                  <h2 className="font-heading font-medium text-lg mb-2">{block.heading}</h2>
+                  <h2 className="font-heading font-medium text-lg mb-2">
+                    {block.heading}
+                  </h2>
                 )}
-                <p className="text-muted-foreground leading-relaxed">{block.body}</p>
+                <p className="text-muted-foreground leading-relaxed">
+                  {block.body}
+                </p>
               </div>
             ))}
           </div>
@@ -139,7 +169,7 @@ export default async function SFServicesPage({ searchParams }: PageProps) {
             Frequently asked questions
           </h2>
           <div className="max-w-[72ch] divide-y divide-border">
-            {sf.faq.map(item => (
+            {sf.faq.map((item) => (
               <details
                 key={item.question}
                 className="group py-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden"
@@ -161,5 +191,5 @@ export default async function SFServicesPage({ searchParams }: PageProps) {
         <SiteFooter />
       </main>
     </div>
-  )
+  );
 }
