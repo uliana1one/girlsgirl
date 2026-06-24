@@ -22,7 +22,7 @@ vi.mock("@/lib/supabase/client", () => ({
   createClient: () => createClientMock(),
 }))
 
-import SignUpPage from "@/app/auth/sign-up/page"
+import SignUpPage from "@/app/(frontend)/auth/sign-up/page"
 
 async function fillAccountFields(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText(/full name/i), "Jane Doe")

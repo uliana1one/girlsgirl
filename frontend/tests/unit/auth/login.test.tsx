@@ -11,7 +11,7 @@ vi.mock("@/lib/supabase/client", () => ({
   createClient: () => createClientMock(),
 }))
 
-import LoginPage from "@/app/auth/login/page"
+import LoginPage from "@/app/(frontend)/auth/login/page"
 
 beforeEach(() => {
   assignMock.mockClear()

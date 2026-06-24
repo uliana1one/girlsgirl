@@ -2,49 +2,51 @@
 
 import { useState, useMemo } from "react"
 import { ProviderCard } from "@/components/services/provider-card"
-import {
-  SERVICE_FILTERS,
-  SF_NEIGHBORHOODS,
-  SORT_OPTIONS,
-  SF_MOCK_PROVIDERS,
-  type SortKey,
-} from "@/lib/services-content"
+import type { MockProvider, Neighborhood, ServiceFilter, SortKey } from "@/lib/services-content"
 
 interface ServicesPageClientProps {
   initialService?: string
-  initialHood?:    string
+  initialHood?: string
+  serviceFilters: ServiceFilter[]
+  neighborhoods: Neighborhood[]
+  sortOptions: Array<{ value: SortKey; label: string }>
+  providers: MockProvider[]
 }
 
-export function ServicesPageClient({ initialService, initialHood }: ServicesPageClientProps) {
+export function ServicesPageClient({
+  initialService,
+  initialHood,
+  serviceFilters,
+  neighborhoods,
+  sortOptions,
+  providers,
+}: ServicesPageClientProps) {
   const [serviceSlug, setServiceSlug] = useState(initialService ?? "all")
-  const [hoodSlug, setHoodSlug]       = useState(initialHood    ?? "all")
-  const [sortKey, setSortKey]         = useState<SortKey>("rating")
+  const [hoodSlug, setHoodSlug] = useState(initialHood ?? "all")
+  const [sortKey, setSortKey] = useState<SortKey>("rating")
 
   const filtered = useMemo(() => {
-    const matches = SF_MOCK_PROVIDERS.filter(p =>
+    const matches = providers.filter(p =>
       (serviceSlug === "all" || p.serviceSlug === serviceSlug) &&
-      (hoodSlug    === "all" || p.neighborhoodSlug === hoodSlug)
+      (hoodSlug === "all" || p.neighborhoodSlug === hoodSlug)
     )
     return [...matches].sort((a, b) => {
       if (sortKey === "rate") return a.ratePerHour - b.ratePerHour
       if (sortKey === "jobs") return b.jobs - a.jobs
       return b.rating - a.rating
     })
-  }, [serviceSlug, hoodSlug, sortKey])
+  }, [providers, serviceSlug, hoodSlug, sortKey])
 
-  const activeServiceLabel = SERVICE_FILTERS.find(s => s.slug === serviceSlug)?.label
-  const activeHoodLabel    = SF_NEIGHBORHOODS.find(n => n.slug === hoodSlug)?.label
+  const activeServiceLabel = serviceFilters.find(s => s.slug === serviceSlug)?.label
+  const activeHoodLabel = neighborhoods.find(n => n.slug === hoodSlug)?.label
 
   return (
     <>
-      {/* ── Sticky filter bar ───────────────────────────────────────────── */}
       <div className="sticky top-[72px] z-30 bg-background/95 backdrop-blur border-b border-border py-3.5">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-wrap gap-2 items-center">
-
-            {/* Service chips */}
             <div className="flex flex-wrap gap-2 flex-1">
-              {SERVICE_FILTERS.map(f => (
+              {serviceFilters.map(f => (
                 <button
                   key={f.slug}
                   onClick={() => setServiceSlug(f.slug)}
@@ -59,7 +61,6 @@ export function ServicesPageClient({ initialService, initialHood }: ServicesPage
               ))}
             </div>
 
-            {/* Neighborhood + sort dropdowns */}
             <div className="flex gap-2 shrink-0">
               <select
                 value={hoodSlug}
@@ -67,7 +68,7 @@ export function ServicesPageClient({ initialService, initialHood }: ServicesPage
                 aria-label="Filter by neighborhood"
                 className="px-4 py-2 border-[1.5px] border-border rounded-full bg-card font-medium text-[13px] cursor-pointer"
               >
-                {SF_NEIGHBORHOODS.map(n => (
+                {neighborhoods.map(n => (
                   <option key={n.slug} value={n.slug}>{n.label}</option>
                 ))}
               </select>
@@ -77,7 +78,7 @@ export function ServicesPageClient({ initialService, initialHood }: ServicesPage
                 aria-label="Sort by"
                 className="px-4 py-2 border-[1.5px] border-border rounded-full bg-card font-medium text-[13px] cursor-pointer"
               >
-                {SORT_OPTIONS.map(o => (
+                {sortOptions.map(o => (
                   <option key={o.value} value={o.value}>{o.label}</option>
                 ))}
               </select>
@@ -86,13 +87,12 @@ export function ServicesPageClient({ initialService, initialHood }: ServicesPage
         </div>
       </div>
 
-      {/* ── Results ─────────────────────────────────────────────────────── */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <p className="text-sm text-muted-foreground mb-6">
           <strong className="text-foreground">{filtered.length}</strong>{" "}
           vetted {filtered.length === 1 ? "pro" : "pros"} available
           {activeServiceLabel && serviceSlug !== "all" && ` · ${activeServiceLabel}`}
-          {activeHoodLabel    && hoodSlug    !== "all" && ` · ${activeHoodLabel}`}
+          {activeHoodLabel && hoodSlug !== "all" && ` · ${activeHoodLabel}`}
         </p>
 
         {filtered.length > 0 ? (

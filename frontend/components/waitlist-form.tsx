@@ -1,8 +1,16 @@
 "use client"
 
 import { useState } from "react"
-import { joinWaitlist } from "@/app/actions/waitlist"
-import { SERVICES } from "@/lib/landing-content"
+import { joinWaitlist } from "@/app/(frontend)/actions/waitlist"
+
+interface WaitlistService {
+  id: string
+  label: string
+}
+
+interface WaitlistFormProps {
+  services: WaitlistService[]
+}
 
 // ─── Shared input styling ──────────────────────────────────────────────────────
 
@@ -52,7 +60,7 @@ function ServicePill({
 
 // ─── Main form ────────────────────────────────────────────────────────────────
 
-export function WaitlistForm() {
+export function WaitlistForm({ services }: WaitlistFormProps) {
   const [role, setRole]                 = useState<"client" | "provider">("client")
   const [selectedServices, setServices] = useState<string[]>([])
   const [pending, setPending]           = useState(false)
@@ -141,7 +149,7 @@ export function WaitlistForm() {
         <div>
           <p className="text-xs font-semibold mb-2">Services I can do</p>
           <div className="flex flex-wrap gap-2">
-            {SERVICES.map(s => (
+            {services.map(s => (
               <ServicePill
                 key={s.id}
                 label={s.label}

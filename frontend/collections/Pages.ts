@@ -1,0 +1,139 @@
+import type { CollectionConfig } from "payload";
+
+import { cmsPagePreviewUrl } from "@/lib/cms/preview";
+import { isLoggedIn, publishedPageRead } from "@/lib/cms/payload-access";
+
+export const Pages: CollectionConfig = {
+  slug: "pages",
+  admin: {
+    useAsTitle: "title",
+    defaultColumns: ["title", "slug", "_status", "updatedAt"],
+    preview: (doc) => {
+      if (!doc?.slug) return null;
+      return cmsPagePreviewUrl(doc.slug as string);
+    },
+    livePreview: {
+      url: ({ data }) => {
+        if (!data?.slug) return null;
+        return cmsPagePreviewUrl(data.slug as string);
+      },
+    },
+    components: {
+      edit: {
+        editMenuItems: [
+          "@/components/cms/admin/pages-edit-menu#PagesEditMenuItems",
+        ],
+      },
+      views: {
+        edit: {
+          versions: {
+            Component:
+              "@/components/cms/admin/pages-versions-view#PagesVersionsView",
+          },
+        },
+      },
+    },
+  },
+  access: {
+    read: publishedPageRead,
+    create: isLoggedIn,
+    update: isLoggedIn,
+    delete: isLoggedIn,
+    readVersions: isLoggedIn,
+  },
+  versions: {
+    maxPerDoc: 25,
+    drafts: {
+      autosave: {
+        interval: 500,
+      },
+    },
+  },
+  fields: [
+    {
+      name: "htmlImport",
+      type: "ui",
+      admin: {
+        components: {
+          Field:
+            "@/components/cms/admin/pages-html-import#PagesHtmlImportField",
+        },
+      },
+    },
+    {
+      name: "title",
+      type: "text",
+      required: true,
+    },
+    {
+      name: "slug",
+      type: "text",
+      required: true,
+      unique: true,
+      index: true,
+      admin: {
+        description:
+          "URL path without slash, e.g. terms, authors/sarah-mitchell",
+      },
+    },
+    {
+      name: "metaDescription",
+      type: "textarea",
+    },
+    {
+      name: "sitemapPriority",
+      type: "number",
+      defaultValue: 0.7,
+      min: 0,
+      max: 1,
+      admin: {
+        description: "Sitemap priority (0–1). Used in sitemap.xml.",
+        step: 0.1,
+      },
+    },
+    {
+      name: "dateLabel",
+      type: "text",
+      defaultValue: "Effective date",
+      admin: {
+        description:
+          'Shown above body, e.g. "Effective date" or "Last reviewed"',
+      },
+    },
+    {
+      name: "dateValue",
+      type: "text",
+    },
+    {
+      name: "html",
+      type: "textarea",
+      required: true,
+      label: "Body (HTML)",
+    },
+    {
+      name: "jsonLd",
+      type: "textarea",
+      label: "Structured data (JSON-LD)",
+      admin: {
+        description:
+          "Optional schema.org JSON object (without <script> tags). Paste @graph blocks for ProfilePage, Article, FAQPage, etc.",
+        rows: 14,
+      },
+    },
+  ],
+  hooks: {
+    beforeValidate: [
+      ({ data }) => {
+        const raw = data?.jsonLd;
+        if (typeof raw === "string" && raw.trim()) {
+          try {
+            JSON.parse(raw);
+          } catch {
+            throw new Error("Structured data (JSON-LD) must be valid JSON");
+          }
+        }
+        return data;
+      },
+    ],
+  },
+};
