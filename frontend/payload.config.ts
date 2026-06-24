@@ -16,6 +16,30 @@ import { SfPage } from "./globals/SfPage";
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
 
+function resolvePayloadDatabaseUrl(): string {
+  return (
+    process.env.POSTGRES_URL ||
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.DATABASE_URL ||
+    process.env.DATABASE_URI ||
+    ""
+  );
+}
+
+function resolvePayloadPoolMax(): number {
+  const raw = process.env.PAYLOAD_DB_POOL_MAX;
+  if (!raw) return 3;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 3;
+}
+
+const payloadDatabaseUrl = resolvePayloadDatabaseUrl();
+if (!payloadDatabaseUrl) {
+  throw new Error(
+    "Missing Postgres connection string for Payload CMS. Set POSTGRES_URL (recommended on Vercel) or DATABASE_URL.",
+  );
+}
+
 export default buildConfig({
   plugins: [
     vercelBlobStorage({
@@ -46,7 +70,10 @@ export default buildConfig({
   },
   db: postgresAdapter({
     pool: {
-      connectionString: process.env.DATABASE_URI || "",
+      connectionString: payloadDatabaseUrl,
+      max: resolvePayloadPoolMax(),
+      idleTimeoutMillis: 10_000,
+      connectionTimeoutMillis: 10_000,
     },
   }),
   sharp: sharp as unknown as SharpDependency,

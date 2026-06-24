@@ -54,7 +54,7 @@ export function LegalPageView({
       {rich ? (
         <div className="w-full flex-1 py-8 sm:py-10">
           <div className="gg-page">
-            <div className="wrap">
+            <div className="gg">
               <Breadcrumb items={breadcrumbItemsForPage(page, breadcrumbLabel)} />
             </div>
           </div>

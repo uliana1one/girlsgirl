@@ -24,7 +24,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 /* ═════════════════════ TOKENS ═════════════════════ */
-:root{
+.cms-rich-html{
   /* — Цвета: крем + эспрессо + акценты — */
   --bone:#F4ECDF; --bone2:#EBE0CE; --cream:#FBF7EF;
   --ink:#241A17; --ink-soft:#5C4B43; --ink-faint:#8A7A70;
@@ -86,22 +86,23 @@
 }
 
 /* ═════════════════════ RESET / BASE ═════════════════════ */
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
-body{
+.cms-rich-html,.cms-rich-html *,.cms-rich-html *::before,.cms-rich-html *::after{box-sizing:border-box;margin:0;padding:0}
+.cms-rich-html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+.cms-rich-html{
   font-family:var(--font-body);
   background:var(--bone);
   color:var(--ink);
   line-height:1.55;
   font-size:15px;
+  scroll-behavior:smooth;
 }
-a{color:inherit}
-img{display:block;max-width:100%}
-svg{display:block}
-input,select,button,textarea{font-family:inherit;font-size:inherit}
-input:focus,select:focus,textarea:focus{outline:none}
-input::-webkit-search-cancel-button,input::-webkit-search-decoration{display:none}
-:focus-visible{outline:2px solid var(--clay);outline-offset:2px;border-radius:4px}
+.cms-rich-html a{color:inherit}
+.cms-rich-html img{display:block;max-width:100%}
+.cms-rich-html svg{display:block}
+.cms-rich-html input,.cms-rich-html select,.cms-rich-html button,.cms-rich-html textarea{font-family:inherit;font-size:inherit}
+.cms-rich-html input:focus,.cms-rich-html select:focus,.cms-rich-html textarea:focus{outline:none}
+.cms-rich-html input::-webkit-search-cancel-button,.cms-rich-html input::-webkit-search-decoration{display:none}
+.cms-rich-html :focus-visible{outline:2px solid var(--clay);outline-offset:2px;border-radius:4px}
 
 /* ── A11Y SKIP LINK ── */
 .skip-link{
@@ -649,7 +650,7 @@ h1 em,.h1 em{font-style:italic;color:var(--clay)}
   .stat-strip__item:nth-child(4){padding-top:24px;border-top:1px solid rgba(255,255,255,.09)}
 }
 @media (max-width:600px){
-  :root{--s:40px;--s-hero:48px;--s-last:64px}
+  .cms-rich-html{--s:40px;--s-hero:48px;--s-last:64px}
   .gg,.gg-narrow{padding:0 18px}
   .g2,.g3,.g4{grid-template-columns:1fr}
   .provider-grid{grid-template-columns:1fr}
@@ -661,5 +662,5 @@ h1 em,.h1 em{font-style:italic;color:var(--clay)}
   .stat-strip__item+.stat-strip__item{border-left:none;border-top:1px solid rgba(255,255,255,.09);padding-top:22px}
 }
 @media (prefers-reduced-motion:reduce){
-  *{transition:none!important;scroll-behavior:auto!important}
+  .cms-rich-html *{transition:none!important;scroll-behavior:auto!important}
 }
