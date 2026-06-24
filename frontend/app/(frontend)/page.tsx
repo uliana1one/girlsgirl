@@ -230,13 +230,13 @@ export default async function Home() {
                           {card.initial}
                         </span>
                         <div>
-                          <h4 className="font-semibold text-base leading-tight flex items-center gap-1.5">
+                          <div className="font-semibold text-base leading-tight flex items-center gap-1.5">
                             {card.name}
                             <span className="text-[11px] text-[var(--sage)] font-semibold flex items-center gap-1">
                               <Check className="h-3 w-3" strokeWidth={2.6} />{" "}
                               Verified
                             </span>
-                          </h4>
+                          </div>
                           <p className="text-xs text-muted-foreground">
                             {card.role} · {card.location}
                           </p>
@@ -310,7 +310,7 @@ export default async function Home() {
                     >
                       <Icon className="h-5 w-5" />
                     </div>
-                    <h3 className="text-lg font-semibold mb-1">{svc.label}</h3>
+                    <div className="text-lg font-semibold mb-1">{svc.label}</div>
                     <p className="text-sm text-muted-foreground">
                       {svc.description}
                     </p>
