@@ -44,6 +44,10 @@ const DEFAULT_OG_IMAGE = "/gg_og.png";
 
 export const metadata: Metadata = {
   metadataBase: metadataBaseUrl(),
+  icons: {
+    icon: [{ url: "/favicon.ico", type: "image/x-icon" }],
+    shortcut: [{ url: "/favicon.ico" }],
+  },
   title: {
     default: DEFAULT_TITLE,
     template: `%s — ${SITE_NAME}`,
