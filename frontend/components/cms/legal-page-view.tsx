@@ -83,7 +83,7 @@ export function LegalPageView({
           />
         </div>
       )}
-      {rich && <SiteFooter />}
+      <SiteFooter />
     </div>
   )
 }
