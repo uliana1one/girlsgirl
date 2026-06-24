@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -31,9 +32,15 @@ export function Navbar({ user, navLinks = LANDING_NAV_LINKS }: NavbarProps) {
         <div className="flex items-center justify-between h-[72px]">
 
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2.5 font-heading font-semibold text-[25px] tracking-tight">
-            <span className="w-7 h-7 rounded-full bg-gradient-to-br from-primary to-accent shrink-0" />
-            Girl&apos;s Girl
+          <Link href="/" className="flex items-center shrink-0" aria-label="Girl's Girl home">
+            <Image
+              src="/logo.svg"
+              alt="Girl's Girl"
+              width={1013}
+              height={247}
+              priority
+              className="h-8 w-auto"
+            />
           </Link>
 
           {/* Desktop: section links (landing) or app links (inner pages) */}

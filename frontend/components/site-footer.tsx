@@ -1,4 +1,5 @@
 import Link from "next/link"
+import Image from "next/image"
 
 import { getLandingContent } from "@/lib/cms/landing"
 
@@ -11,9 +12,14 @@ export async function SiteFooter() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
 
           <div className="col-span-2 lg:col-span-1">
-            <Link href="/" className="font-heading font-semibold text-2xl tracking-tight flex items-center gap-2.5 mb-3">
-              <span className="w-7 h-7 rounded-full bg-gradient-to-br from-primary to-accent shrink-0" aria-hidden="true" />
-              Girl&apos;s Girl
+            <Link href="/" className="flex items-center mb-3 shrink-0" aria-label="Girl's Girl home">
+              <Image
+                src="/logo.svg"
+                alt="Girl's Girl"
+                width={1013}
+                height={247}
+                className="h-8 w-auto"
+              />
             </Link>
             <p className="text-muted-foreground text-sm leading-relaxed max-w-[24em]">
               {landing.footerTagline}
