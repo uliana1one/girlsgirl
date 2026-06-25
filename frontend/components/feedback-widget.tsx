@@ -84,8 +84,8 @@ export function FeedbackWidget() {
           </div>
           <p className="text-sm text-muted-foreground mb-3">
             or email the founder at{" "}
-            <a href="mailto:zawulyana@gmail.com" className="text-primary hover:underline font-medium">
-              zawulyana@gmail.com
+            <a href="mailto:hello@girlsgirlhq.com" className="text-primary hover:underline font-medium">
+              hello@girlsgirlhq.com
             </a>.
           </p>
 
