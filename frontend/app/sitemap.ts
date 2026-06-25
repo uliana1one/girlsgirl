@@ -1,8 +1,8 @@
 import type { MetadataRoute } from "next";
 
 import { getPublishedPagesForSitemap } from "@/lib/cms/pages";
-import { getPublishedPostsForSitemap } from "@/lib/blog"
-import { SITE_URL } from "@/lib/site"
+import { getPublishedPostsForSitemap } from "@/lib/blog";
+import { SITE_URL } from "@/lib/site";
 
 const BASE = SITE_URL;
 
@@ -16,18 +16,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: BASE, lastModified: now, changeFrequency: "weekly", priority: 1.0 },
-    {
-      url: `${BASE}/blog`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${BASE}/sf`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
     {
       url: `${BASE}/terms`,
       lastModified: legal,
@@ -46,15 +34,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.2,
     },
-    {
-      url: `${BASE}/accessibility`,
-      lastModified: legal,
-      changeFrequency: "monthly",
-      priority: 0.2,
-    },
   ];
 
-  const posts = await getPublishedPostsForSitemap()
+  const posts = await getPublishedPostsForSitemap();
   const postEntries = posts.map((post) => ({
     url: `${BASE}/blog/${post.slug}`,
     lastModified: fmt(new Date(post.updatedAt)),
@@ -62,7 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  const cmsPages = await getPublishedPagesForSitemap()
+  const cmsPages = await getPublishedPagesForSitemap();
   const cmsEntries = cmsPages.map((page) => ({
     url: `${BASE}/${page.slug}`,
     lastModified: fmt(new Date(page.updatedAt)),

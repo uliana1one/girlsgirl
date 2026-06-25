@@ -1,19 +1,22 @@
-import { SITE_URL } from "@/lib/site"
-import Link from "next/link"
-import { ChevronRight } from "lucide-react"
+import { SITE_URL } from "@/lib/site";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 
 export interface BreadcrumbItem {
-  label: string
-  href?: string
+  label: string;
+  href?: string;
 }
 
 interface BreadcrumbProps {
-  items: BreadcrumbItem[]
+  items: BreadcrumbItem[];
 }
 
 export function Breadcrumb({ items }: BreadcrumbProps) {
-  const base = SITE_URL
-  const allItems: BreadcrumbItem[] = [{ label: "Home", href: "/" }, ...items]
+  const base = SITE_URL;
+  const allItems: BreadcrumbItem[] = [
+    { label: "Girl's Girl", href: "/" },
+    ...items,
+  ];
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -24,7 +27,7 @@ export function Breadcrumb({ items }: BreadcrumbProps) {
       name: item.label,
       ...(item.href ? { item: `${base}${item.href}` } : {}),
     })),
-  }
+  };
 
   return (
     <>
@@ -35,24 +38,33 @@ export function Breadcrumb({ items }: BreadcrumbProps) {
       <nav aria-label="Breadcrumb">
         <ol className="flex items-center gap-1 text-sm text-muted-foreground flex-wrap">
           {allItems.map((item, i) => {
-            const isLast = i === allItems.length - 1
+            const isLast = i === allItems.length - 1;
             return (
               <li key={i} className="flex items-center gap-1">
-                {i > 0 && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" />}
+                {i > 0 && (
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50" />
+                )}
                 {isLast || !item.href ? (
-                  <span className={isLast ? "text-foreground font-medium" : undefined}>
+                  <span
+                    className={
+                      isLast ? "text-foreground font-medium" : undefined
+                    }
+                  >
                     {item.label}
                   </span>
                 ) : (
-                  <Link href={item.href} className="hover:text-foreground transition-colors">
+                  <Link
+                    href={item.href}
+                    className="hover:text-foreground transition-colors"
+                  >
                     {item.label}
                   </Link>
                 )}
               </li>
-            )
+            );
           })}
         </ol>
       </nav>
     </>
-  )
+  );
 }
