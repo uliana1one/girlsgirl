@@ -9,7 +9,6 @@ import { createClient } from "@/lib/supabase/server";
 
 type CmsPageRouteProps = {
   slug: string;
-  breadcrumbLabel?: string;
 };
 
 const DEFAULT_OG_IMAGE = "/gg_og.png";
@@ -24,13 +23,13 @@ export async function cmsPageMetadata(slug: string): Promise<Metadata> {
     description: page.metaDescription,
     alternates: { canonical: `/${slug}` },
     openGraph: {
-      title: `${page.title} — Girl's Girl`,
+      title: `${page.title}`,
       description: page.metaDescription,
       images: [DEFAULT_OG_IMAGE],
     },
     twitter: {
       card: "summary_large_image",
-      title: `${page.title} — Girl's Girl`,
+      title: `${page.title}`,
       description: page.metaDescription,
       images: [DEFAULT_OG_IMAGE],
     },
@@ -38,10 +37,7 @@ export async function cmsPageMetadata(slug: string): Promise<Metadata> {
   };
 }
 
-export async function CmsPageRoute({
-  slug,
-  breadcrumbLabel,
-}: CmsPageRouteProps) {
+export async function CmsPageRoute({ slug }: CmsPageRouteProps) {
   const { isEnabled: isDraft } = await draftMode();
   const [page, supabase] = await Promise.all([
     getCmsPage(slug),
@@ -56,12 +52,7 @@ export async function CmsPageRoute({
   return (
     <>
       <RefreshRouteOnSave />
-      <LegalPageView
-        user={user}
-        page={page}
-        breadcrumbLabel={breadcrumbLabel ?? page.title}
-        isDraftPreview={isDraft}
-      />
+      <LegalPageView user={user} page={page} isDraftPreview={isDraft} />
     </>
   );
 }

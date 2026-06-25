@@ -10,7 +10,6 @@ import { applyCmsDatesToHtml, type CmsPage } from '@/lib/cms/pages'
 interface LegalPageViewProps {
   user: User | null
   page: CmsPage
-  breadcrumbLabel: string
   isDraftPreview?: boolean
 }
 
@@ -22,17 +21,31 @@ function isRichCmsPage(page: CmsPage): boolean {
   return !LEGAL_PAGE_SLUGS.has(page.slug)
 }
 
-function breadcrumbItemsForPage(page: CmsPage, breadcrumbLabel: string): BreadcrumbItem[] {
-  if (page.slug.startsWith('authors/')) {
-    return [{ label: 'Authors', href: '/authors' }, { label: breadcrumbLabel }]
-  }
-  return [{ label: breadcrumbLabel }]
+function labelFromSlugSegment(segment: string): string {
+  const decoded = decodeURIComponent(segment).replace(/[-_]+/g, ' ').trim()
+  if (!decoded) return segment
+  return decoded
+    .split(/\s+/)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ')
+}
+
+function breadcrumbItemsForPage(page: CmsPage): BreadcrumbItem[] {
+  const segments = page.slug.split('/').filter(Boolean)
+  if (segments.length === 0) return [{ label: page.title }]
+
+  return segments.map((segment, index) => {
+    const isLast = index === segments.length - 1
+    return {
+      label: labelFromSlugSegment(segment),
+      href: isLast ? undefined : `/${segments.slice(0, index + 1).join('/')}`,
+    }
+  })
 }
 
 export function LegalPageView({
   user,
   page,
-  breadcrumbLabel,
   isDraftPreview = false,
 }: LegalPageViewProps) {
   const rich = isRichCmsPage(page)
@@ -55,7 +68,7 @@ export function LegalPageView({
         <div className="w-full flex-1 py-8 sm:py-10">
           <div className="gg-page">
             <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-              <Breadcrumb items={breadcrumbItemsForPage(page, breadcrumbLabel)} />
+              <Breadcrumb items={breadcrumbItemsForPage(page)} />
             </div>
           </div>
           <CmsRichHtml
@@ -65,7 +78,7 @@ export function LegalPageView({
         </div>
       ) : (
         <div className="max-w-3xl mx-auto w-full px-4 py-12 space-y-8 flex-1">
-          <Breadcrumb items={breadcrumbItemsForPage(page, breadcrumbLabel)} />
+          <Breadcrumb items={breadcrumbItemsForPage(page)} />
           <div>
             <h1 className="text-3xl font-bold text-foreground">{page.title}</h1>
             {page.dateValue && (
