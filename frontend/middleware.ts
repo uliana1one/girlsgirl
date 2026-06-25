@@ -16,9 +16,6 @@ function canonicalApexHost(): string {
 
 export async function middleware(request: NextRequest) {
   const url = request.nextUrl.clone()
-  const pathname = url.pathname
-  const hasFileExtension = /\.[^/]+$/.test(pathname)
-  const isRootPath = pathname === '/'
 
   const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim()
   const isHttp = forwardedProto === 'http' || url.protocol === 'http:'
@@ -30,12 +27,10 @@ export async function middleware(request: NextRequest) {
 
   const apexHost = canonicalApexHost()
   const shouldRedirectToWww = hostHeader === apexHost
-  const shouldAddTrailingSlash = !isRootPath && !pathname.endsWith('/') && !hasFileExtension
 
-  if (isHttp || shouldRedirectToWww || shouldAddTrailingSlash) {
+  if (isHttp || shouldRedirectToWww) {
     if (isHttp) url.protocol = 'https:'
     if (shouldRedirectToWww) url.hostname = `www.${apexHost}`
-    if (shouldAddTrailingSlash) url.pathname = `${pathname}/`
     return NextResponse.redirect(url, 301)
   }
 
