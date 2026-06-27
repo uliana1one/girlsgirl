@@ -32,10 +32,10 @@ export async function SiteFooter() {
               in San Francisco.
             </p>
             <a
-              href="mailto:hello@girlsgirl.com"
+              href="mailto:hello@girlsgirlhq.com"
               className="inline-block mt-2 text-sm text-primary hover:text-foreground transition-colors"
             >
-              hello@girlsgirl.com
+              hello@girlsgirlhq.com
             </a>
           </div>
 
