@@ -1,0 +1,32 @@
+# Girl's Girl
+
+> Girl's Girl is the girl's girl of home services: a women-for-women home services marketplace in San Francisco that connects clients with vetted, independent tradeswomen.
+
+Girl's Girl helps women in San Francisco find and book skilled tradeswomen for work around the home. Every provider on the platform is an independent, vetted professional. The platform is built around a simple idea: women hiring women, with trust and quality at the center. Clients can browse providers, read reviews, and book a pro who fits the job.
+
+Key facts:
+
+- Brand: Girl's Girl (the girl's girl of home services)
+- Service area: San Francisco, California
+- Services: plumbing, electrical, furniture and IKEA assembly, handywork, cleaning, moving
+- Providers: independent, vetted tradeswomen
+- Contact: hello@girlsgirlhq.com
+- Website: https://www.girlsgirlhq.com/
+
+## Main pages
+
+- [Girl's Girl home](https://www.girlsgirlhq.com/): Overview of the marketplace, how it works, and how to find and book a tradeswoman in San Francisco.
+- [Home services in San Francisco](https://www.girlsgirlhq.com/san-francisco/): The San Francisco hub for women-owned home services, covering the trades and neighborhoods served across the city.
+- [About Girl's Girl](https://www.girlsgirlhq.com/about/): What Girl's Girl is, who it is for, and the meaning behind the name.
+- [For tradeswomen](https://www.girlsgirlhq.com/for-tradeswomen/): For women in the trades who want to join Girl's Girl as a pro, including what the platform offers and how to apply.
+
+## Policies
+
+- [Privacy Policy](https://www.girlsgirlhq.com/privacy/): How Girl's Girl collects, uses, and protects personal information, and the choices clients and pros have.
+- [Terms of Service](https://www.girlsgirlhq.com/terms/): The terms that govern use of the Girl's Girl marketplace for booking work or offering services.
+- [Cookie Policy](https://www.girlsgirlhq.com/cookies/): How and why Girl's Girl uses cookies and similar technologies, and how to manage them.
+
+## Optional
+
+- [Sitemap](https://www.girlsgirlhq.com/sitemap.xml): Full machine-readable list of all indexable Girl's Girl pages.
+- Contact: email hello@girlsgirlhq.com with questions about the platform, bookings, or joining as a tradeswoman.
