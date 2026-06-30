@@ -1,4 +1,5 @@
 import type { CollectionConfig } from "payload";
+import { revalidatePath } from "next/cache";
 
 import { cmsPagePreviewUrl } from "@/lib/cms/preview";
 import { isLoggedIn, publishedPageRead } from "@/lib/cms/payload-access";
@@ -133,6 +134,27 @@ export const Pages: CollectionConfig = {
           }
         }
         return data;
+      },
+    ],
+    afterChange: [
+      ({ doc, previousDoc }) => {
+        const isPublished = doc?._status === "published";
+        const wasPublished = previousDoc?._status === "published";
+
+        if (isPublished || wasPublished) {
+          revalidatePath("/sitemap.xml");
+        }
+
+        return doc;
+      },
+    ],
+    afterDelete: [
+      ({ doc }) => {
+        if (doc?._status === "published") {
+          revalidatePath("/sitemap.xml");
+        }
+
+        return doc;
       },
     ],
   },
