@@ -4,6 +4,8 @@ import { getPublishedPagesForSitemap } from "@/lib/cms/pages";
 import { getPublishedPostsForSitemap } from "@/lib/blog";
 import { SITE_URL } from "@/lib/site";
 
+export const revalidate = 30;
+
 const BASE = SITE_URL;
 
 /** Formats a Date as `2025-08-15T10:05:34+00:00` — Next.js passes strings through as-is. */

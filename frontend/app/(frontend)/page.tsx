@@ -1,4 +1,3 @@
-import { SITE_URL } from "@/lib/site";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -44,33 +43,125 @@ const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "WebSite",
-      name: "Girl's Girl",
-      url: SITE_URL,
-      potentialAction: {
-        "@type": "SearchAction",
-        target: {
-          "@type": "EntryPoint",
-          urlTemplate: `${SITE_URL}/browse?q={search_term_string}`,
-        },
-        "query-input": "required name=search_term_string",
-      },
+      "@type": "Place",
+      "@id": "https://www.girlsgirlhq.com/#service-area",
+      name: "San Francisco and nearby Bay Area communities",
+      containsPlace: [
+        { "@type": "City", name: "San Francisco" },
+        { "@type": "City", name: "Sausalito" },
+        { "@type": "City", name: "Mill Valley" },
+        { "@type": "City", name: "Tiburon" },
+        { "@type": "City", name: "Larkspur" },
+        { "@type": "City", name: "San Rafael" },
+        { "@type": "City", name: "Daly City" },
+        { "@type": "City", name: "South San Francisco" },
+        { "@type": "City", name: "Pacifica" },
+        { "@type": "City", name: "San Bruno" },
+        { "@type": "City", name: "Millbrae" },
+        { "@type": "City", name: "Burlingame" },
+        { "@type": "City", name: "San Mateo" },
+        { "@type": "City", name: "Oakland" },
+        { "@type": "City", name: "Berkeley" },
+        { "@type": "City", name: "Emeryville" },
+        { "@type": "City", name: "Alameda" },
+        { "@type": "City", name: "Albany" },
+      ],
     },
     {
       "@type": "Organization",
-      name: "Girl's Girl",
-      url: SITE_URL,
+      "@id": "https://www.girlsgirlhq.com/#organization",
+      name: "Girl’s Girl",
+      url: "https://www.girlsgirlhq.com/",
+      logo: {
+        "@type": "ImageObject",
+        url: "https://www.girlsgirlhq.com/assets/logo.png",
+      },
+      image: "https://www.girlsgirlhq.com/gg_og.png",
       description:
-        "A safe, verified women-only services marketplace connecting clients with trusted female professionals.",
+        "Women-for-women home services marketplace serving San Francisco and nearby Bay Area communities.",
+      slogan: "The girl’s girl of home services",
+      email: "hello@girlsgirlhq.com",
       foundingDate: "2026",
+      knowsAbout: [
+        "Plumbing",
+        "Electrical work",
+        "Handywork and small home repairs",
+        "Furniture and IKEA assembly",
+        "House cleaning",
+        "Moving help",
+      ],
+      areaServed: { "@id": "https://www.girlsgirlhq.com/#service-area" },
+      contactPoint: {
+        "@type": "ContactPoint",
+        email: "hello@girlsgirlhq.com",
+        contactType: "customer support",
+        availableLanguage: "English",
+      },
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://www.girlsgirlhq.com/#website",
+      name: "Girl’s Girl",
+      url: "https://www.girlsgirlhq.com/",
+      publisher: { "@id": "https://www.girlsgirlhq.com/#organization" },
+      inLanguage: "en-US",
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://www.girlsgirlhq.com/#webpage",
+      url: "https://www.girlsgirlhq.com/",
+      name: "Girl’s Girl | Hire trusted female professionals",
+      description:
+        "Connect with verified female professionals for cleaning, plumbing, electrical work, carpentry, and more. A safe, women-for-women marketplace built on trust.",
+      isPartOf: { "@id": "https://www.girlsgirlhq.com/#website" },
+      about: { "@id": "https://www.girlsgirlhq.com/#organization" },
+      inLanguage: "en-US",
+      datePublished: "2026-06-25",
+      dateModified: "2026-06-30",
     },
     {
       "@type": "Service",
-      name: "Girl's Girl Services Marketplace",
-      provider: { "@type": "Organization", name: "Girl's Girl" },
-      description:
-        "Book verified female professionals for home services, trades, professional services, and more.",
-      areaServed: "US",
+      "@id": "https://www.girlsgirlhq.com/#service",
+      name: "Girl’s Girl home services",
+      serviceType: "Women-for-women home services",
+      provider: { "@id": "https://www.girlsgirlhq.com/#organization" },
+      areaServed: { "@id": "https://www.girlsgirlhq.com/#service-area" },
+      hasOfferCatalog: {
+        "@type": "OfferCatalog",
+        name: "Home services",
+        itemListElement: [
+          {
+            "@type": "Offer",
+            itemOffered: { "@type": "Service", name: "Female plumbers" },
+          },
+          {
+            "@type": "Offer",
+            itemOffered: { "@type": "Service", name: "Women electricians" },
+          },
+          {
+            "@type": "Offer",
+            itemOffered: {
+              "@type": "Service",
+              name: "Handywoman and small home repairs",
+            },
+          },
+          {
+            "@type": "Offer",
+            itemOffered: {
+              "@type": "Service",
+              name: "Furniture and IKEA assembly",
+            },
+          },
+          {
+            "@type": "Offer",
+            itemOffered: { "@type": "Service", name: "House cleaning" },
+          },
+          {
+            "@type": "Offer",
+            itemOffered: { "@type": "Service", name: "Moving help" },
+          },
+        ],
+      },
     },
   ],
 };
