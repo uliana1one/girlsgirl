@@ -87,7 +87,7 @@ export async function SiteFooter() {
 
         <div className="flex flex-wrap items-center pt-6 border-t border-border gap-3 text-xs text-muted-foreground">
           <span>
-            © 2026 Girl&apos;s Girl . • San Francisco, CA Built for women, by
+            © 2026 Girl&apos;s Girl • San Francisco, CA Built for women, by
             women.
           </span>
         </div>

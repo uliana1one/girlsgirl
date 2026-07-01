@@ -48,10 +48,7 @@ export const metadata: Metadata = {
     icon: [{ url: "/favicon.ico", type: "image/x-icon" }],
     shortcut: [{ url: "/favicon.ico" }],
   },
-  title: {
-    default: DEFAULT_TITLE,
-    template: `%s — ${SITE_NAME}`,
-  },
+  title: DEFAULT_TITLE,
   description: DEFAULT_DESCRIPTION,
   keywords: [
     "women services platform",

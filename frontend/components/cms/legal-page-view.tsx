@@ -1,46 +1,51 @@
-import type { User } from '@supabase/supabase-js'
+import type { User } from "@supabase/supabase-js";
 
-import { Breadcrumb, type BreadcrumbItem } from '@/components/breadcrumb'
-import { CmsRichHtml } from '@/components/cms/cms-rich-html'
-import { JsonLdScript } from '@/components/cms/json-ld-script'
-import { NavbarWrapper } from '@/components/navbar-wrapper'
-import { SiteFooter } from '@/components/site-footer'
-import { applyCmsDatesToHtml, type CmsPage } from '@/lib/cms/pages'
+import { Breadcrumb, type BreadcrumbItem } from "@/components/breadcrumb";
+import { CmsRichHtml } from "@/components/cms/cms-rich-html";
+import { JsonLdScript } from "@/components/cms/json-ld-script";
+import { NavbarWrapper } from "@/components/navbar-wrapper";
+import { SiteFooter } from "@/components/site-footer";
+import { applyCmsDatesToHtml, buildPageJsonLd, formatCmsDisplayDate, type CmsPage } from "@/lib/cms/pages";
 
 interface LegalPageViewProps {
-  user: User | null
-  page: CmsPage
-  isDraftPreview?: boolean
+  user: User | null;
+  page: CmsPage;
+  isDraftPreview?: boolean;
 }
 
-const LEGAL_PAGE_SLUGS = new Set(['terms', 'privacy', 'cookies', 'accessibility'])
+const LEGAL_PAGE_SLUGS = new Set([
+  "terms",
+  "privacy",
+  "cookies",
+  "accessibility",
+]);
 
 function isRichCmsPage(page: CmsPage): boolean {
   // Imported gg HTML never stores `gg-page` on the body (wrapper is added by CmsRichHtml).
   // All marketing/author pages need the rich layout; only legal docs use prose.
-  return !LEGAL_PAGE_SLUGS.has(page.slug)
+  return !LEGAL_PAGE_SLUGS.has(page.slug);
 }
 
 function labelFromSlugSegment(segment: string): string {
-  const decoded = decodeURIComponent(segment).replace(/[-_]+/g, ' ').trim()
-  if (!decoded) return segment
+  const decoded = decodeURIComponent(segment).replace(/[-_]+/g, " ").trim();
+  if (!decoded) return segment;
   return decoded
     .split(/\s+/)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ')
+    .join(" ");
 }
 
 function breadcrumbItemsForPage(page: CmsPage): BreadcrumbItem[] {
-  const segments = page.slug.split('/').filter(Boolean)
-  if (segments.length === 0) return [{ label: page.title }]
+  const segments = page.slug.split("/").filter(Boolean);
+  if (segments.length === 0) return [{ label: page.title }];
 
   return segments.map((segment, index) => {
-    const isLast = index === segments.length - 1
+    const isLast = index === segments.length - 1;
     return {
       label: labelFromSlugSegment(segment),
-      href: isLast ? undefined : `/${segments.slice(0, index + 1).join('/')}`,
-    }
-  })
+      href: isLast ? undefined : `/${segments.slice(0, index + 1).join("/")}`,
+    };
+  });
 }
 
 export function LegalPageView({
@@ -48,19 +53,27 @@ export function LegalPageView({
   page,
   isDraftPreview = false,
 }: LegalPageViewProps) {
-  const rich = isRichCmsPage(page)
-  const authorPage = page.slug.startsWith('authors/') || page.html.includes('author-page')
-  const bodyHtml = applyCmsDatesToHtml(page.html, page.dateLabel, page.dateValue)
+  const rich = isRichCmsPage(page);
+  const authorPage =
+    page.slug.startsWith("authors/") || page.html.includes("author-page");
+  const bodyHtml = applyCmsDatesToHtml(
+    page.html,
+    page.dateLabel,
+    page.createdAt,
+    page.updatedAt,
+  );
+  const pageJsonLd = buildPageJsonLd(page);
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      {page.jsonLd && <JsonLdScript data={page.jsonLd} />}
+      {pageJsonLd && <JsonLdScript data={pageJsonLd} />}
       {isDraftPreview && (
         <div
           className="bg-amber-400 text-amber-950 text-center py-2 px-4 text-sm font-medium"
           role="status"
         >
-          Draft preview — this version is not visible on the live site until you publish.
+          Draft preview — this version is not visible on the live site until you
+          publish.
         </div>
       )}
       <NavbarWrapper user={user} />
@@ -73,7 +86,9 @@ export function LegalPageView({
           </div>
           <CmsRichHtml
             html={bodyHtml}
-            className={`cms-rich-html gg-page${authorPage ? ' author-page' : ''}`}
+            className={`cms-rich-html gg-page${
+              authorPage ? " author-page" : ""
+            }`}
           />
         </div>
       ) : (
@@ -81,10 +96,17 @@ export function LegalPageView({
           <Breadcrumb items={breadcrumbItemsForPage(page)} />
           <div>
             <h1 className="text-3xl font-bold text-foreground">{page.title}</h1>
-            {page.dateValue && (
-              <p className="text-sm text-muted-foreground mt-2">
-                {page.dateLabel}: {page.dateValue}
-              </p>
+            {(page.createdAt || page.updatedAt) && (
+              <div className="text-sm text-muted-foreground mt-2 space-y-0.5">
+                {page.createdAt && (
+                  <p>
+                    {page.dateLabel}: {formatCmsDisplayDate(page.createdAt)}
+                  </p>
+                )}
+                {page.updatedAt && page.updatedAt !== page.createdAt && (
+                  <p>Last updated: {formatCmsDisplayDate(page.updatedAt)}</p>
+                )}
+              </div>
             )}
           </div>
           <div
@@ -98,5 +120,5 @@ export function LegalPageView({
       )}
       <SiteFooter />
     </div>
-  )
+  );
 }

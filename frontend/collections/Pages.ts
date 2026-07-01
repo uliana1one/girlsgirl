@@ -98,12 +98,17 @@ export const Pages: CollectionConfig = {
       defaultValue: "Effective date",
       admin: {
         description:
-          'Shown above body, e.g. "Effective date" or "Last reviewed"',
+          'Label for the created date on the live page, e.g. "Effective date" or "Last reviewed"',
       },
     },
     {
-      name: "dateValue",
-      type: "text",
+      name: "pageDatesInfo",
+      type: "ui",
+      admin: {
+        components: {
+          Field: "@/components/cms/admin/pages-dates-info#PagesDatesInfoField",
+        },
+      },
     },
     {
       name: "html",
