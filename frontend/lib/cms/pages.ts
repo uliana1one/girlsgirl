@@ -4,7 +4,7 @@ import { cache } from "react";
 import { SITE_URL } from "@/lib/site";
 
 import { cmsUnavailable, getCms } from "./payload";
-import { parseJsonLd, withPageDates } from "./json-ld";
+import { parseJsonLd, inferCmsPageSchemaType, withPageDates } from "./json-ld";
 
 export interface CmsPage {
   slug: string;
@@ -26,18 +26,27 @@ export function formatCmsDisplayDate(iso: string): string {
   });
 }
 
-export function buildPageJsonLd(page: CmsPage): Record<string, unknown> | null {
-  const base =
-    page.jsonLd ??
-    ({
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      name: page.title,
-      description: page.metaDescription,
-      url: `${SITE_URL}/${page.slug}`,
-    } satisfies Record<string, unknown>);
+function hasJsonLdContent(jsonLd: Record<string, unknown> | null): boolean {
+  return Boolean(jsonLd && Object.keys(jsonLd).length > 0);
+}
 
-  return withPageDates(base, page.createdAt, page.updatedAt);
+export function buildPageJsonLd(page: CmsPage): Record<string, unknown> | null {
+  const fallback = {
+    name: page.title,
+    description: page.metaDescription,
+    url: `${SITE_URL}/${page.slug}`,
+    schemaType: inferCmsPageSchemaType(page.slug, page.html),
+  };
+  const hasDates = Boolean(page.createdAt || page.updatedAt);
+  const custom = hasJsonLdContent(page.jsonLd) ? page.jsonLd : null;
+
+  if (!custom && !hasDates) return null;
+  if (!custom) {
+    return withPageDates(null, page.createdAt, page.updatedAt, fallback);
+  }
+  if (!hasDates) return custom;
+
+  return withPageDates(custom, page.createdAt, page.updatedAt, fallback);
 }
 
 const FALLBACK_PAGES: Record<string, CmsPage> = {
