@@ -11,7 +11,7 @@ export interface CmsPage {
   title: string;
   metaDescription: string;
   dateLabel: string;
-  createdAt?: string;
+  publishedAt?: string;
   updatedAt?: string;
   html: string;
   jsonLd: Record<string, unknown> | null;
@@ -37,16 +37,16 @@ export function buildPageJsonLd(page: CmsPage): Record<string, unknown> | null {
     url: `${SITE_URL}/${page.slug}`,
     schemaType: inferCmsPageSchemaType(page.slug, page.html),
   };
-  const hasDates = Boolean(page.createdAt || page.updatedAt);
+  const hasDates = Boolean(page.publishedAt || page.updatedAt);
   const custom = hasJsonLdContent(page.jsonLd) ? page.jsonLd : null;
 
   if (!custom && !hasDates) return null;
   if (!custom) {
-    return withPageDates(null, page.createdAt, page.updatedAt, fallback);
+    return withPageDates(null, page.publishedAt, page.updatedAt, fallback);
   }
   if (!hasDates) return custom;
 
-  return withPageDates(custom, page.createdAt, page.updatedAt, fallback);
+  return withPageDates(custom, page.publishedAt, page.updatedAt, fallback);
 }
 
 const FALLBACK_PAGES: Record<string, CmsPage> = {
@@ -97,13 +97,13 @@ const STATIC_PAGE_ROUTES = new Set([
 
 function cmsDateLines(
   dateLabel: string,
-  createdAt?: string,
+  publishedAt?: string,
   updatedAt?: string,
 ): string[] {
   const label = dateLabel.trim() || "Effective date";
   const lines: string[] = [];
-  if (createdAt) lines.push(`${label}: ${formatCmsDisplayDate(createdAt)}`);
-  if (updatedAt && updatedAt !== createdAt) {
+  if (publishedAt) lines.push(`${label}: ${formatCmsDisplayDate(publishedAt)}`);
+  if (updatedAt && updatedAt !== publishedAt) {
     lines.push(`Last updated: ${formatCmsDisplayDate(updatedAt)}`);
   }
   return lines;
@@ -113,10 +113,10 @@ function cmsDateLines(
 export function applyCmsDatesToHtml(
   html: string,
   dateLabel: string,
-  createdAt?: string,
+  publishedAt?: string,
   updatedAt?: string,
 ): string {
-  const lines = cmsDateLines(dateLabel, createdAt, updatedAt);
+  const lines = cmsDateLines(dateLabel, publishedAt, updatedAt);
   if (lines.length === 0) return html;
   const replacement = lines.join(" · ");
   return html
@@ -131,7 +131,7 @@ function mapPageDoc(doc: Record<string, unknown>): CmsPage {
     title: doc.title as string,
     metaDescription: (doc.metaDescription as string) ?? "",
     dateLabel: (doc.dateLabel as string) ?? "Effective date",
-    createdAt: (doc.createdAt as string) || undefined,
+    publishedAt: (doc.publishedAt as string) || undefined,
     updatedAt: (doc.updatedAt as string) || undefined,
     html: doc.html as string,
     jsonLd: parseJsonLd(doc.jsonLd as string | undefined),
@@ -167,7 +167,7 @@ export const getPublishedPagesForSitemap = cache(async () => {
         priority: normalizeSitemapPriority(doc.sitemapPriority),
         updatedAt:
           (doc.updatedAt as string) ??
-          (doc.createdAt as string) ??
+          (doc.publishedAt as string) ??
           new Date().toISOString(),
       }))
       .filter((page) => page.slug && !STATIC_PAGE_ROUTES.has(page.slug));

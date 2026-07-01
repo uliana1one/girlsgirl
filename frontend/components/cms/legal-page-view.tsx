@@ -59,7 +59,7 @@ export function LegalPageView({
   const bodyHtml = applyCmsDatesToHtml(
     page.html,
     page.dateLabel,
-    page.createdAt,
+    page.publishedAt,
     page.updatedAt,
   );
   const pageJsonLd = buildPageJsonLd(page);
@@ -96,14 +96,14 @@ export function LegalPageView({
           <Breadcrumb items={breadcrumbItemsForPage(page)} />
           <div>
             <h1 className="text-3xl font-bold text-foreground">{page.title}</h1>
-            {(page.createdAt || page.updatedAt) && (
+            {(page.publishedAt || page.updatedAt) && (
               <div className="text-sm text-muted-foreground mt-2 space-y-0.5">
-                {page.createdAt && (
+                {page.publishedAt && (
                   <p>
-                    {page.dateLabel}: {formatCmsDisplayDate(page.createdAt)}
+                    {page.dateLabel}: {formatCmsDisplayDate(page.publishedAt)}
                   </p>
                 )}
-                {page.updatedAt && page.updatedAt !== page.createdAt && (
+                {page.updatedAt && page.updatedAt !== page.publishedAt && (
                   <p>Last updated: {formatCmsDisplayDate(page.updatedAt)}</p>
                 )}
               </div>

@@ -214,17 +214,20 @@ export interface Page {
    */
   sitemapPriority?: number | null;
   /**
-   * Shown above body, e.g. "Effective date" or "Last reviewed"
+   * Label for publishedAt on the live page, e.g. "Effective date" or "Last reviewed"
    */
   dateLabel?: string | null;
-  dateValue?: string | null;
+  /**
+   * Set once when the page is first saved. Same value in every version and on the live site.
+   */
+  publishedAt?: string | null;
+  createdAt: string;
   html: string;
   /**
    * Optional schema.org JSON object (without <script> tags). Paste @graph blocks for ProfilePage, Article, FAQPage, etc.
    */
   jsonLd?: string | null;
   updatedAt: string;
-  createdAt: string;
   _status?: ('draft' | 'published') | null;
 }
 /**
@@ -378,11 +381,11 @@ export interface PagesSelect<T extends boolean = true> {
   metaDescription?: T;
   sitemapPriority?: T;
   dateLabel?: T;
-  dateValue?: T;
+  publishedAt?: T;
+  createdAt?: T;
   html?: T;
   jsonLd?: T;
   updatedAt?: T;
-  createdAt?: T;
   _status?: T;
 }
 /**
