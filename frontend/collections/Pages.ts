@@ -8,7 +8,7 @@ export const Pages: CollectionConfig = {
   slug: "pages",
   admin: {
     useAsTitle: "title",
-    defaultColumns: ["title", "slug", "_status", "updatedAt"],
+    defaultColumns: ["title", "slug", "_status", "publishedAt", "updatedAt"],
     preview: (doc) => {
       if (!doc?.slug) return null;
       return cmsPagePreviewUrl(doc.slug as string);
@@ -98,12 +98,28 @@ export const Pages: CollectionConfig = {
       defaultValue: "Effective date",
       admin: {
         description:
-          'Shown above body, e.g. "Effective date" or "Last reviewed"',
+          'Label for publishedAt on the live page, e.g. "Effective date" or "Last reviewed"',
       },
     },
     {
-      name: "dateValue",
-      type: "text",
+      name: "publishedAt",
+      type: "date",
+      label: "Published At",
+      admin: {
+        readOnly: true,
+        date: { pickerAppearance: "dayAndTime" },
+        description:
+          "Set once when the page is first saved. Same value in every version and on the live site.",
+      },
+    },
+    {
+      name: "createdAt",
+      type: "date",
+      admin: {
+        hidden: true,
+        disableListColumn: true,
+        disableListFilter: true,
+      },
     },
     {
       name: "html",
@@ -133,6 +149,23 @@ export const Pages: CollectionConfig = {
             throw new Error("Structured data (JSON-LD) must be valid JSON");
           }
         }
+        return data;
+      },
+    ],
+    beforeChange: [
+      ({ data, originalDoc, operation }) => {
+        const preserved =
+          (originalDoc?.publishedAt as string | undefined) ||
+          (data?.publishedAt as string | undefined);
+
+        if (preserved) {
+          data.publishedAt = preserved;
+        } else if (operation === "create") {
+          data.publishedAt = new Date().toISOString();
+        } else if (originalDoc?.createdAt) {
+          data.publishedAt = originalDoc.createdAt as string;
+        }
+
         return data;
       },
     ],

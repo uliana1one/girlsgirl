@@ -1,17 +1,52 @@
 import { draftMode } from "next/headers";
 import { cache } from "react";
 
+import { SITE_URL } from "@/lib/site";
+
 import { cmsUnavailable, getCms } from "./payload";
-import { parseJsonLd } from "./json-ld";
+import { parseJsonLd, inferCmsPageSchemaType, withPageDates } from "./json-ld";
 
 export interface CmsPage {
   slug: string;
   title: string;
   metaDescription: string;
   dateLabel: string;
-  dateValue: string;
+  publishedAt?: string;
+  updatedAt?: string;
   html: string;
   jsonLd: Record<string, unknown> | null;
+}
+
+export function formatCmsDisplayDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+function hasJsonLdContent(jsonLd: Record<string, unknown> | null): boolean {
+  return Boolean(jsonLd && Object.keys(jsonLd).length > 0);
+}
+
+export function buildPageJsonLd(page: CmsPage): Record<string, unknown> | null {
+  const fallback = {
+    name: page.title,
+    description: page.metaDescription,
+    url: `${SITE_URL}/${page.slug}`,
+    schemaType: inferCmsPageSchemaType(page.slug, page.html),
+  };
+  const hasDates = Boolean(page.publishedAt || page.updatedAt);
+  const custom = hasJsonLdContent(page.jsonLd) ? page.jsonLd : null;
+
+  if (!custom && !hasDates) return null;
+  if (!custom) {
+    return withPageDates(null, page.publishedAt, page.updatedAt, fallback);
+  }
+  if (!hasDates) return custom;
+
+  return withPageDates(custom, page.publishedAt, page.updatedAt, fallback);
 }
 
 const FALLBACK_PAGES: Record<string, CmsPage> = {
@@ -21,7 +56,6 @@ const FALLBACK_PAGES: Record<string, CmsPage> = {
     metaDescription:
       "Read the Terms & Conditions governing use of the Girl's Girl platform — eligibility, acceptable use, provider obligations, and your rights.",
     dateLabel: "Effective date",
-    dateValue: "June 5, 2026",
     html: `<section class="space-y-4"><h2 class="text-xl font-semibold">1. Acceptance</h2><p class="text-muted-foreground">By creating an account on Girl's Girl ("Platform") you agree to these Terms. If you do not agree, do not use the Platform.</p></section>`,
     jsonLd: null,
   },
@@ -31,7 +65,6 @@ const FALLBACK_PAGES: Record<string, CmsPage> = {
     metaDescription:
       "How Girl's Girl collects, uses, and protects your personal data. Covers data processors, retention periods, and your rights under GDPR and CCPA.",
     dateLabel: "Effective date",
-    dateValue: "June 5, 2026",
     html: `<p class="text-muted-foreground">Privacy policy content is managed in Payload CMS at /cms.</p>`,
     jsonLd: null,
   },
@@ -41,7 +74,6 @@ const FALLBACK_PAGES: Record<string, CmsPage> = {
     metaDescription:
       "Girl's Girl cookie policy: what cookies we use, why, and how to control them.",
     dateLabel: "Effective date",
-    dateValue: "June 5, 2026",
     html: `<p class="text-muted-foreground">Cookie policy content is managed in Payload CMS at /cms.</p>`,
     jsonLd: null,
   },
@@ -51,7 +83,6 @@ const FALLBACK_PAGES: Record<string, CmsPage> = {
     metaDescription:
       "Girl's Girl accessibility statement: our WCAG 2.1 AA commitment.",
     dateLabel: "Last reviewed",
-    dateValue: "June 5, 2026",
     html: `<p class="text-muted-foreground">Accessibility statement content is managed in Payload CMS at /cms.</p>`,
     jsonLd: null,
   },
@@ -64,16 +95,30 @@ const STATIC_PAGE_ROUTES = new Set([
   "accessibility",
 ]);
 
-/** Replace hardcoded dates in imported gg HTML with CMS date fields. */
+function cmsDateLines(
+  dateLabel: string,
+  publishedAt?: string,
+  updatedAt?: string,
+): string[] {
+  const label = dateLabel.trim() || "Effective date";
+  const lines: string[] = [];
+  if (publishedAt) lines.push(`${label}: ${formatCmsDisplayDate(publishedAt)}`);
+  if (updatedAt && updatedAt !== publishedAt) {
+    lines.push(`Last updated: ${formatCmsDisplayDate(updatedAt)}`);
+  }
+  return lines;
+}
+
+/** Replace hardcoded dates in imported gg HTML with Payload timestamps. */
 export function applyCmsDatesToHtml(
   html: string,
   dateLabel: string,
-  dateValue: string,
+  publishedAt?: string,
+  updatedAt?: string,
 ): string {
-  const value = dateValue.trim();
-  if (!value) return html;
-  const label = dateLabel.trim() || "Effective date";
-  const replacement = `${label}: ${value}`;
+  const lines = cmsDateLines(dateLabel, publishedAt, updatedAt);
+  if (lines.length === 0) return html;
+  const replacement = lines.join(" · ");
   return html
     .replace(/Last updated:\s*[^<\n]+/gi, replacement)
     .replace(/Last reviewed:\s*[^<\n]+/gi, replacement)
@@ -86,7 +131,8 @@ function mapPageDoc(doc: Record<string, unknown>): CmsPage {
     title: doc.title as string,
     metaDescription: (doc.metaDescription as string) ?? "",
     dateLabel: (doc.dateLabel as string) ?? "Effective date",
-    dateValue: (doc.dateValue as string) ?? "",
+    publishedAt: (doc.publishedAt as string) || undefined,
+    updatedAt: (doc.updatedAt as string) || undefined,
     html: doc.html as string,
     jsonLd: parseJsonLd(doc.jsonLd as string | undefined),
   };
@@ -121,7 +167,7 @@ export const getPublishedPagesForSitemap = cache(async () => {
         priority: normalizeSitemapPriority(doc.sitemapPriority),
         updatedAt:
           (doc.updatedAt as string) ??
-          (doc.createdAt as string) ??
+          (doc.publishedAt as string) ??
           new Date().toISOString(),
       }))
       .filter((page) => page.slug && !STATIC_PAGE_ROUTES.has(page.slug));

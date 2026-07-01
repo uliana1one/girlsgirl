@@ -123,7 +123,6 @@ async function seed() {
     const data = {
       ...page,
       dateLabel: page.slug === 'accessibility' ? 'Last reviewed' : 'Effective date',
-      dateValue: 'June 5, 2026',
       html: `<p class="text-muted-foreground">Edit this page in Payload CMS → Pages → ${page.title}.</p>`,
     }
     if (existing.docs[0]) {

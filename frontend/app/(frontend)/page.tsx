@@ -401,7 +401,9 @@ export default async function Home() {
                     >
                       <Icon className="h-5 w-5" />
                     </div>
-                    <div className="text-lg font-semibold mb-1">{svc.label}</div>
+                    <div className="text-lg font-semibold mb-1">
+                      {svc.label}
+                    </div>
                     <p className="text-sm text-muted-foreground">
                       {svc.description}
                     </p>

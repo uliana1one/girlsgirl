@@ -14,6 +14,25 @@ function canonicalApexHost(): string {
   }
 }
 
+function hostnameWithoutPort(host: string): string {
+  return host.split(":")[0];
+}
+
+function isLocalHost(host: string): boolean {
+  const hostname = hostnameWithoutPort(host);
+  return (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "::1" ||
+    hostname.endsWith(".local")
+  );
+}
+
+/** Vercel preview URLs have no cert for www.{subdomain}.vercel.app */
+function supportsWwwRedirect(hostname: string): boolean {
+  return !hostname.endsWith(".vercel.app");
+}
+
 export async function middleware(request: NextRequest) {
   const url = request.nextUrl.clone();
 
@@ -32,12 +51,20 @@ export async function middleware(request: NextRequest) {
     request.headers.get("host")?.toLowerCase() ||
     url.hostname.toLowerCase();
 
-  const apexHost = canonicalApexHost();
-  const shouldRedirectToWww = hostHeader === apexHost;
+  if (isLocalHost(hostHeader)) {
+    return await updateSession(request);
+  }
 
-  if (isHttp || shouldRedirectToWww) {
-    if (isHttp) url.protocol = "https:";
-    if (shouldRedirectToWww) url.hostname = `www.${apexHost}`;
+  const apexHost = canonicalApexHost();
+  const hostname = hostnameWithoutPort(hostHeader);
+  const shouldRedirectToWww =
+    supportsWwwRedirect(hostname) && hostname === apexHost;
+  const shouldRedirectToHttps =
+    process.env.NODE_ENV === "production" && isHttp;
+
+  if (shouldRedirectToHttps || shouldRedirectToWww) {
+    if (shouldRedirectToHttps) url.protocol = "https:";
+    if (shouldRedirectToWww) url.hostname = `www.${hostname}`;
     return NextResponse.redirect(url, 301);
   }
 

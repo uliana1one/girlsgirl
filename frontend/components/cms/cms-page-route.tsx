@@ -26,6 +26,8 @@ export async function cmsPageMetadata(slug: string): Promise<Metadata> {
       title: `${page.title}`,
       description: page.metaDescription,
       images: [DEFAULT_OG_IMAGE],
+      ...(page.publishedAt ? { publishedTime: page.publishedAt } : {}),
+      ...(page.updatedAt ? { modifiedTime: page.updatedAt } : {}),
     },
     twitter: {
       card: "summary_large_image",
