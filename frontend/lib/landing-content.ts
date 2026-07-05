@@ -6,9 +6,6 @@ import {
   Package2,
   Sparkles,
   Truck,
-  Paintbrush,
-  Monitor,
-  ShoppingBag,
 } from "lucide-react";
 
 // ─── Navigation ────────────────────────────────────────────────────────────────
@@ -42,38 +39,54 @@ export const PROVIDER_CARDS: ProviderCard[] = [
     initial: "M",
     name: "Maya R.",
     role: "Plumber",
-    location: "East Village",
+    location: "Mission",
     rating: "★★★★★",
-    meta: "128 jobs · $90/hr",
+    meta: "Joining at launch",
     colorVar: "--clay",
   },
   {
     initial: "D",
     name: "Dana K.",
     role: "Handywoman",
-    location: "Downtown",
+    location: "Noe Valley",
     rating: "★★★★★",
-    meta: "76 jobs · IKEA pro",
+    meta: "Joining at launch",
     colorVar: "--plum",
   },
   {
     initial: "L",
     name: "Lena P.",
     role: "Electrician",
-    location: "Midtown",
+    location: "Richmond",
     rating: "★★★★★",
-    meta: "204 jobs · licensed",
+    meta: "Joining at launch",
     colorVar: "--sage",
   },
 ];
 
 // ─── Stats ──────────────────────────────────────────────────────────────────────
 
-export const STATS: ReadonlyArray<{ n: string; l: string }> = [
-  { n: "96%", l: "of women prefer hiring a female professional for home jobs" },
-  { n: "41%", l: "feel safer with a woman pro in their home" },
-  { n: "2×", l: "demand for women tradespeople outstrips supply" },
-  { n: "1 platform", l: "built entirely around women, for women" },
+export const STATS: ReadonlyArray<{ n: string; l: string; src?: string }> = [
+  {
+    n: "96%",
+    l: "of homeowners say they would be happy to hire a tradeswoman",
+    src: "My Local Toolbox survey, UK, 2023",
+  },
+  {
+    n: "+450%",
+    l: 'growth in a year in searches for a "lady plumber near me"',
+    src: "Google search data via My Local Toolbox, UK",
+  },
+  {
+    n: "3.2%",
+    l: "of US plumbers, pipefitters, and steamfitters are women",
+    src: "IWPR / BLS, 2024",
+  },
+  {
+    n: "1 roster",
+    l: "built entirely of women, for women, across all six trades",
+    src: "Girl's Girl",
+  },
 ];
 
 // ─── Services ──────────────────────────────────────────────────────────────────
@@ -89,56 +102,44 @@ export const SERVICES: Service[] = [
   {
     id: "plumbing",
     label: "Plumbing",
-    description: "Leaks, clogs, faucets, installs — handled fast.",
+    description:
+      "Leaks, clogs, water heaters, toilets, and full installs, handled by licensed women plumbers.",
     icon: Wrench,
   },
   {
     id: "electrical",
     label: "Electrical",
-    description: "Outlets, fixtures, switches by licensed pros.",
+    description:
+      "Outlets, fixtures, panels, and EV chargers by licensed female electricians.",
     icon: Zap,
   },
   {
     id: "handywork",
-    label: "Handywork & repairs",
-    description: "Mounting, patching, doors, the odd-jobs list.",
+    label: "Handywork and repairs",
+    description:
+      "Mounting, patching, doors, and the whole odd-jobs list, done by a vetted handywoman.",
     icon: Hammer,
   },
   {
     id: "furniture",
-    label: "Furniture assembly",
-    description: "Flat-pack, shelves, beds — built and tidied up.",
+    label: "Furniture and IKEA assembly",
+    description:
+      "Flat-pack beds, shelves, and desks built square, leveled, and tidied up after.",
     icon: Package2,
   },
   {
     id: "cleaning",
     label: "House cleaning",
-    description: "Regular, deep or move-out cleans you can trust.",
+    description:
+      "Standard, deep, and move-out cleans by vetted women pros.",
     icon: Sparkles,
   },
   {
     id: "moving",
     label: "Moving help",
-    description: "Lifting, hauling, loading — extra hands, no stress.",
+    description:
+      "Careful packing, lifting, and local moves across the city with a crew you chose.",
     icon: Truck,
-  },
-  {
-    id: "painting",
-    label: "Painting",
-    description: "Walls, touch-ups, accent rooms done clean.",
-    icon: Paintbrush,
-  },
-  {
-    id: "mounting",
-    label: "Mounting & smart home",
-    description: "TVs, shelves, cameras, doorbells, fixtures.",
-    icon: Monitor,
-  },
-  {
-    id: "errands",
-    label: "Errands & odd jobs",
-    description: "The little tasks you never get around to.",
-    icon: ShoppingBag,
   },
 ];
 
@@ -151,18 +152,23 @@ export const HOW_STEPS: ReadonlyArray<{
 }> = [
   {
     num: "1",
-    title: "Describe what you need",
-    body: "Describe the job and your location in a sentence. No phone calls, no back-and-forth.",
+    title: "Post your job",
+    body: "Describe the work in a sentence or two and set your neighborhood. It takes about a minute, and there is nothing to pay to post.",
   },
   {
     num: "2",
-    title: "Get matched with a verified woman",
-    body: "Browse verified women pros nearby with reviews, skills and availability. You choose who comes.",
+    title: "Compare vetted women",
+    body: "See matching profiles with rates, skills, and reviews side by side. You pick the pro; nobody is assigned to you.",
   },
   {
     num: "3",
-    title: "Book, pay securely, relax",
-    body: "Pay in-app after the job. Rate your pro so the next woman knows she's great too.",
+    title: "She does the work",
+    body: "Your pro confirms the scope before she starts, so the price you approved is the price you pay. Changes need your OK first.",
+  },
+  {
+    num: "4",
+    title: "Pay in the app",
+    body: "No cash at the door. You pay through the platform when the job is done, and both sides leave a review that stays on the record.",
   },
 ];
 
