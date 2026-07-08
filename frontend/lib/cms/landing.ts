@@ -64,12 +64,12 @@ export interface LandingContent {
 function fallbackLanding(): LandingContent {
   return {
     heroBadge: "Women Supporting Women",
-    heroTitle: "Get Things Done with a Girl's Girl",
+    heroTitle: "The girl's girl of home services",
     heroSubtitle:
-      "A safe, women-only platform where you can request help with tasks or offer your professional services. Verified members only, because we look out for each other.",
-    ctaTitle: "Ready to Join?",
+      "Girl's Girl is a marketplace that connects San Francisco women with vetted, women-owned trades. Every pro on the roster is a woman. Booking opens soon, and the waitlist is open now.",
+    ctaTitle: "Be first through the door",
     ctaBody:
-      "Be part of a community that's got your back. Whether you need help or want to help, we're stronger together.",
+      "Leave your email and we will tell you the moment booking opens in your area.",
     footerTagline:
       "Home help, handled by women. Verified, trusted, booked in minutes.",
     navLinks: [...LANDING_NAV_LINKS],

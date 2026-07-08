@@ -5,7 +5,11 @@ import { CmsRichHtml } from "@/components/cms/cms-rich-html";
 import { JsonLdScript } from "@/components/cms/json-ld-script";
 import { NavbarWrapper } from "@/components/navbar-wrapper";
 import { SiteFooter } from "@/components/site-footer";
-import { applyCmsDatesToHtml, buildPageJsonLd, formatCmsDisplayDate, type CmsPage } from "@/lib/cms/pages";
+import {
+  applyCmsDatesToHtml,
+  buildPageJsonLd,
+  type CmsPage,
+} from "@/lib/cms/pages";
 
 interface LegalPageViewProps {
   user: User | null;
@@ -60,7 +64,7 @@ export function LegalPageView({
     page.html,
     page.dateLabel,
     page.publishedAt,
-    page.updatedAt,
+    page.updatedAt
   );
   const pageJsonLd = buildPageJsonLd(page);
 
@@ -94,21 +98,6 @@ export function LegalPageView({
       ) : (
         <div className="max-w-3xl mx-auto w-full px-4 py-12 space-y-8 flex-1">
           <Breadcrumb items={breadcrumbItemsForPage(page)} />
-          <div>
-            <h1 className="text-3xl font-bold text-foreground">{page.title}</h1>
-            {(page.publishedAt || page.updatedAt) && (
-              <div className="text-sm text-muted-foreground mt-2 space-y-0.5">
-                {page.publishedAt && (
-                  <p>
-                    {page.dateLabel}: {formatCmsDisplayDate(page.publishedAt)}
-                  </p>
-                )}
-                {page.updatedAt && page.updatedAt !== page.publishedAt && (
-                  <p>Last updated: {formatCmsDisplayDate(page.updatedAt)}</p>
-                )}
-              </div>
-            )}
-          </div>
           <div
             className="prose prose-neutral max-w-none space-y-8
             prose-headings:font-semibold prose-headings:text-foreground
