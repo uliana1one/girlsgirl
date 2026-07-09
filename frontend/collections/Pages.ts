@@ -126,6 +126,10 @@ export const Pages: CollectionConfig = {
       type: "textarea",
       required: true,
       label: "Body (HTML)",
+      admin: {
+        description:
+          'Embed live React widgets with an empty element. Full section: <div data-gg-component="waitlist"></div>. Inside a dark CTA block, replace the fake email input with <div data-gg-component="waitlist-form"></div>.',
+      },
     },
     {
       name: "jsonLd",

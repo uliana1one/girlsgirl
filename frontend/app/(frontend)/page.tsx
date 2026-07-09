@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-
-import { WaitlistForm } from "@/components/waitlist-form";
+import { WaitlistSection } from "@/components/cms/waitlist-section";
 import { HomeMarketing } from "@/components/home/home-marketing";
 import { FeedbackWidget } from "@/components/feedback-widget";
 import { NavbarWrapper } from "@/components/navbar-wrapper";
 import { SiteFooter } from "@/components/site-footer";
 import { TrackOnMount } from "@/components/track-on-mount";
-import { Button } from "@/components/ui/button";
 import { LANDING_VIEW } from "@/lib/analytics-events";
 import { getLandingContent } from "@/lib/cms/landing";
 import { createClient } from "@/lib/supabase/server";
@@ -203,45 +199,13 @@ export default async function Home() {
           <HomeMarketing userSignedIn={Boolean(user)} />
         </div>
 
-        <section id="waitlist" className="py-20 px-4">
-          <div className="max-w-6xl mx-auto">
-            <div className="bg-card border border-border rounded-[30px] py-14 px-[7%] text-center shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-primary mb-3">
-                09 / The waitlist
-              </p>
-              <h2 className="font-heading font-medium text-[clamp(28px,3.4vw,42px)] leading-[1.07] tracking-tight mb-2">
-                Be first through the door
-              </h2>
-              <p className="text-muted-foreground text-lg max-w-[34em] mx-auto">
-                Leave your email and we will tell you the moment booking opens
-                in your area. Whether you need help with your home or you are a
-                tradeswoman ready for clients who value her, this is where it
-                starts. Launch happens trade by trade and neighborhood by
-                neighborhood, and the list decides the order: the more waitlist
-                demand an area shows, the sooner its roster goes live.
-              </p>
-              {user ? (
-                <div className="mt-8">
-                  <Link href="/dashboard">
-                    <Button
-                      size="lg"
-                      className="rounded-full text-[15px] px-8 font-semibold"
-                    >
-                      Go to Dashboard <ArrowRight className="ml-2 h-4 w-4" />
-                    </Button>
-                  </Link>
-                </div>
-              ) : (
-                <WaitlistForm
-                  services={landing.services.map((s) => ({
-                    id: s.id,
-                    label: s.label,
-                  }))}
-                />
-              )}
-            </div>
-          </div>
-        </section>
+        <WaitlistSection
+          userSignedIn={Boolean(user)}
+          services={landing.services.map((service) => ({
+            id: service.id,
+            label: service.label,
+          }))}
+        />
 
         <SiteFooter />
       </main>

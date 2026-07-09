@@ -28,6 +28,7 @@
   --paper: #f3eadb;
   --paper-2: #eee2cf;
   --card: #fbf6ec;
+  --bone: #fbf6ec;
   --ink: #221711;
   --ink-2: #5a4a41;
   --ink-3: #8c7b6f;
@@ -64,9 +65,12 @@
 }
 
 .cms-rich-html,
-.cms-rich-html *,
-.cms-rich-html *::before,
-.cms-rich-html *::after {
+.cms-rich-html
+  *:where(:not([data-gg-component], [data-gg-component] *, [data-gg-component]::before, [data-gg-component]::after)),
+.cms-rich-html
+  *:where(:not([data-gg-component], [data-gg-component] *))::before,
+.cms-rich-html
+  *:where(:not([data-gg-component], [data-gg-component] *))::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -99,6 +103,75 @@
 .cms-rich-html textarea {
   font: inherit;
   color: inherit;
+}
+.cms-rich-html [data-gg-component] button,
+.cms-rich-html [data-gg-component] input,
+.cms-rich-html [data-gg-component] select,
+.cms-rich-html [data-gg-component] textarea,
+.cms-rich-html [data-gg-component] label {
+  color: unset;
+}
+.cms-rich-html [data-gg-component] {
+  display: block;
+  color: var(--ink);
+  font-family: var(--sans);
+}
+.cms-rich-html .sec--dark [data-gg-component] {
+  color: var(--on-d);
+}
+.cms-rich-html [data-gg-component] .wait-form,
+.cms-rich-html [data-gg-component] form {
+  margin-top: 26px;
+}
+.cms-rich-html [data-gg-component] .gg-waitlist-form label,
+.cms-rich-html [data-gg-component] .gg-waitlist-form > p {
+  color: var(--ink);
+}
+.cms-rich-html .sec--dark [data-gg-component] .gg-waitlist-form label,
+.cms-rich-html .sec--dark [data-gg-component] .gg-waitlist-form > p {
+  color: var(--on-d);
+}
+.cms-rich-html [data-gg-component] .gg-waitlist-form input {
+  color: var(--ink);
+  background: var(--card);
+  border-color: var(--line);
+}
+.cms-rich-html [data-gg-component] .gg-wl-toggle.is-active {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.cms-rich-html [data-gg-component] .gg-wl-toggle:not(.is-active) {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.cms-rich-html .sec--dark [data-gg-component] .gg-wl-toggle:not(.is-active) {
+  background: rgba(251, 246, 236, 0.08);
+  color: var(--on-d);
+  border-color: var(--line-d);
+}
+.cms-rich-html [data-gg-component] .gg-wl-service.is-selected {
+  background: var(--clay);
+  color: #fff;
+  border-color: var(--clay);
+}
+.cms-rich-html [data-gg-component] .gg-wl-service:not(.is-selected) {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.cms-rich-html .sec--dark [data-gg-component] .gg-wl-service:not(.is-selected) {
+  background: rgba(251, 246, 236, 0.08);
+  color: var(--on-d);
+  border-color: var(--line-d);
+}
+.cms-rich-html [data-gg-component] .gg-waitlist-form [type="submit"] {
+  background: var(--clay);
+  color: #fff;
+}
+.cms-rich-html [data-gg-component] .gg-waitlist-form [type="submit"]:hover {
+  background: var(--clay-deep);
 }
 .cms-rich-html::selection {
   background: var(--clay);

@@ -27,10 +27,12 @@ function TogglePill({
     <button
       type="button"
       onClick={onClick}
-      className={`flex-1 py-2.5 rounded-full text-[13.5px] font-semibold border-[1.5px] transition-colors ${
+      className={`gg-wl-toggle flex-1 py-2.5 rounded-full text-[13.5px] font-semibold border-[1.5px] transition-colors ${
+        active ? "is-active" : ""
+      } ${
         active
-          ? "bg-[var(--ink)] text-[var(--bone)] border-[var(--ink)]"
-          : "bg-card border-border hover:border-foreground"
+          ? "bg-[var(--ink)] text-[var(--cream)] border-[var(--ink)]"
+          : "bg-card border-border text-foreground hover:border-foreground"
       }`}
     >
       {children}
@@ -47,10 +49,12 @@ function ServicePill({
     <button
       type="button"
       onClick={onToggle}
-      className={`text-[13px] font-medium px-3.5 py-1.5 rounded-full border-[1.5px] transition-colors ${
+      className={`gg-wl-service text-[13px] font-medium px-3.5 py-1.5 rounded-full border-[1.5px] transition-colors ${
+        selected ? "is-selected" : ""
+      } ${
         selected
           ? "bg-[var(--clay)] text-white border-[var(--clay)]"
-          : "bg-card border-border hover:border-[var(--clay)]"
+          : "bg-card border-border text-foreground hover:border-[var(--clay)]"
       }`}
     >
       {label}
@@ -110,7 +114,7 @@ export function WaitlistForm({ services }: WaitlistFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-md mx-auto mt-8 text-left space-y-4">
+    <form onSubmit={handleSubmit} className="gg-waitlist-form max-w-md mx-auto mt-8 text-left space-y-4">
 
       {/* Name + email */}
       <div className="grid sm:grid-cols-2 gap-3">
