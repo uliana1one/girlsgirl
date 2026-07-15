@@ -4,6 +4,7 @@ import { Fraunces, Hanken_Grotesk } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 
 import { CookieConsentBanner } from "@/components/cookie-consent-banner";
+import { SITE_NAME } from "@/lib/site";
 
 import "../globals.css";
 
@@ -36,8 +37,7 @@ const fraunces = Fraunces({
   display: "swap",
 });
 
-const SITE_NAME = "Girl's Girl";
-const DEFAULT_TITLE = "Girl's Girl — Women's Services Platform";
+const DEFAULT_TITLE = `${SITE_NAME} — Women's Services Platform`;
 const DEFAULT_DESCRIPTION =
   "A safe, verified women-only platform to request and provide services. Hire trusted female professionals for cleaning, plumbing, electrical work, and more.";
 const DEFAULT_OG_IMAGE = "/gg_og.png";
