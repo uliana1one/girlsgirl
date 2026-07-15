@@ -294,13 +294,17 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
             })}
           </div>
           <p className="svc-more">
-            Five service hubs are live to explore now:{" "}
+            All six service hubs are live to explore now:{" "}
             <Link href="/san-francisco/handywoman">
               handywoman in San Francisco
             </Link>{" "}
             for small repairs,{" "}
             <Link href="/san-francisco/plumber">
               female plumbers in San Francisco
+            </Link>
+            ,{" "}
+            <Link href="/san-francisco/electrician">
+              female electricians in San Francisco
             </Link>
             ,{" "}
             <Link href="/san-francisco/furniture-assembly">
@@ -311,8 +315,9 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
               house cleaning by women
             </Link>
             , and{" "}
-            <Link href="/san-francisco/movers">local moving help</Link>.
-            Electrical opens as we finish onboarding licensed electricians.
+            <Link href="/san-francisco/movers">local moving help</Link>. Every
+            hub shows the trade’s scope, typical San Francisco rates, and how
+            vetting works, so you can compare before booking opens.
           </p>
           <p className="svc-more">
             The tags on the cards are not decoration. In California, plumbing and

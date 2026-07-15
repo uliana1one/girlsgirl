@@ -1,28 +1,34 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { joinWaitlist } from "@/app/(frontend)/actions/waitlist"
+import { useState } from "react";
+import { joinWaitlist } from "@/app/(frontend)/actions/waitlist";
 
 interface WaitlistService {
-  id: string
-  label: string
+  id: string;
+  label: string;
 }
 
 interface WaitlistFormProps {
-  services: WaitlistService[]
+  services: WaitlistService[];
 }
 
 // ─── Shared input styling ──────────────────────────────────────────────────────
 
 const INPUT =
   "w-full border border-border rounded-xl px-4 py-2.5 bg-background text-[15px] " +
-  "placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[var(--clay)]/25 transition"
+  "placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-[var(--clay)]/25 transition";
 
 // ─── Toggle pill ───────────────────────────────────────────────────────────────
 
 function TogglePill({
-  active, onClick, children,
-}: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <button
       type="button"
@@ -37,14 +43,20 @@ function TogglePill({
     >
       {children}
     </button>
-  )
+  );
 }
 
 // ─── Service pill ──────────────────────────────────────────────────────────────
 
 function ServicePill({
-  label, selected, onToggle,
-}: { label: string; selected: boolean; onToggle: () => void }) {
+  label,
+  selected,
+  onToggle,
+}: {
+  label: string;
+  selected: boolean;
+  onToggle: () => void;
+}) {
   return (
     <button
       type="button"
@@ -59,44 +71,44 @@ function ServicePill({
     >
       {label}
     </button>
-  )
+  );
 }
 
 // ─── Main form ────────────────────────────────────────────────────────────────
 
 export function WaitlistForm({ services }: WaitlistFormProps) {
-  const [role, setRole]                 = useState<"client" | "provider">("client")
-  const [selectedServices, setServices] = useState<string[]>([])
-  const [pending, setPending]           = useState(false)
-  const [successName, setSuccessName]   = useState<string | null>(null)
-  const [error, setError]               = useState<string | null>(null)
+  const [role, setRole] = useState<"client" | "provider">("client");
+  const [selectedServices, setServices] = useState<string[]>([]);
+  const [pending, setPending] = useState(false);
+  const [successName, setSuccessName] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   function toggleService(id: string) {
-    setServices(prev =>
-      prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id]
-    )
+    setServices((prev) =>
+      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
+    );
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setPending(true)
-    setError(null)
+    e.preventDefault();
+    setPending(true);
+    setError(null);
 
-    const fd     = new FormData(e.currentTarget)
-    const name   = fd.get("name") as string
+    const fd = new FormData(e.currentTarget);
+    const name = fd.get("name") as string;
     const result = await joinWaitlist({
       name,
-      email:    fd.get("email") as string,
+      email: fd.get("email") as string,
       role,
       services: role === "provider" ? selectedServices : [],
-      area:     fd.get("area") as string,
-    })
+      area: fd.get("area") as string,
+    });
 
-    setPending(false)
+    setPending(false);
     if (result.error) {
-      setError(result.error)
+      setError(result.error);
     } else {
-      setSuccessName(name.split(" ")[0])
+      setSuccessName(name.split(" ")[0]);
     }
   }
 
@@ -110,21 +122,46 @@ export function WaitlistForm({ services }: WaitlistFormProps) {
           We&apos;ll be in touch as soon as your spot is ready.
         </p>
       </div>
-    )
+    );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="gg-waitlist-form max-w-md mx-auto mt-8 text-left space-y-4">
-
+    <form
+      onSubmit={handleSubmit}
+      className="gg-waitlist-form max-w-md mx-auto mt-8 text-left space-y-4"
+    >
       {/* Name + email */}
       <div className="grid sm:grid-cols-2 gap-3">
         <div>
-          <label htmlFor="wl-name" className="block text-xs font-semibold mb-1.5">Name</label>
-          <input id="wl-name" name="name" required placeholder="Jane Smith" className={INPUT} />
+          <label
+            htmlFor="wl-name"
+            className="block text-xs font-semibold mb-1.5"
+          >
+            Name
+          </label>
+          <input
+            id="wl-name"
+            name="name"
+            required
+            placeholder="Jane Smith"
+            className={INPUT}
+          />
         </div>
         <div>
-          <label htmlFor="wl-email" className="block text-xs font-semibold mb-1.5">Email</label>
-          <input id="wl-email" name="email" type="email" required placeholder="jane@example.com" className={INPUT} />
+          <label
+            htmlFor="wl-email"
+            className="block text-xs font-semibold mb-1.5"
+          >
+            Email
+          </label>
+          <input
+            id="wl-email"
+            name="email"
+            type="email"
+            required
+            placeholder="jane@example.com"
+            className={INPUT}
+          />
         </div>
       </div>
 
@@ -132,14 +169,26 @@ export function WaitlistForm({ services }: WaitlistFormProps) {
       <div>
         <p className="text-xs font-semibold mb-2">I want to&hellip;</p>
         <div className="flex gap-2">
-          <TogglePill active={role === "client"}   onClick={() => setRole("client")}>Hire a woman pro</TogglePill>
-          <TogglePill active={role === "provider"} onClick={() => setRole("provider")}>Offer my services</TogglePill>
+          <TogglePill
+            active={role === "client"}
+            onClick={() => setRole("client")}
+          >
+            Hire a woman pro
+          </TogglePill>
+          <TogglePill
+            active={role === "provider"}
+            onClick={() => setRole("provider")}
+          >
+            Offer my services
+          </TogglePill>
         </div>
       </div>
 
       {/* Area — asked for both clients and providers */}
       <div>
-        <label htmlFor="wl-area" className="block text-xs font-semibold mb-1.5">Area</label>
+        <label htmlFor="wl-area" className="block text-xs font-semibold mb-1.5">
+          Area
+        </label>
         <input
           id="wl-area"
           name="area"
@@ -153,7 +202,7 @@ export function WaitlistForm({ services }: WaitlistFormProps) {
         <div>
           <p className="text-xs font-semibold mb-2">Services I can do</p>
           <div className="flex flex-wrap gap-2">
-            {services.map(s => (
+            {services.map((s) => (
               <ServicePill
                 key={s.id}
                 label={s.label}
@@ -166,9 +215,7 @@ export function WaitlistForm({ services }: WaitlistFormProps) {
       )}
 
       {/* Error */}
-      {error && (
-        <p className="text-sm text-red-600 font-medium">{error}</p>
-      )}
+      {error && <p className="text-sm text-red-600 font-medium">{error}</p>}
 
       {/* Submit */}
       <button
@@ -178,8 +225,6 @@ export function WaitlistForm({ services }: WaitlistFormProps) {
       >
         {pending ? "Joining…" : "Join the waitlist →"}
       </button>
-
-      <p className="text-center text-xs text-muted-foreground">No spam. Women only.</p>
     </form>
-  )
+  );
 }

@@ -50,14 +50,6 @@ export const metadata: Metadata = {
   },
   title: DEFAULT_TITLE,
   description: DEFAULT_DESCRIPTION,
-  keywords: [
-    "women services platform",
-    "female professionals",
-    "women only marketplace",
-    "hire women",
-    "women supporting women",
-    "verified female providers",
-  ],
   authors: [{ name: SITE_NAME }],
   openGraph: {
     type: "website",

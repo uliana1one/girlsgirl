@@ -40,7 +40,7 @@ export const HOME_ROSTER_SERVICES = [
     iconClass: "svc-ic--clay" as const,
   },
   {
-    href: "#waitlist",
+    href: "/san-francisco/electrician",
     title: "Electrical",
     description:
       "Outlets, fixtures, panels, and EV chargers by licensed female electricians. Opening with launch.",

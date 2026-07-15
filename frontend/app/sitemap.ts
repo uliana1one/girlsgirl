@@ -6,6 +6,9 @@ import { SITE_URL } from "@/lib/site";
 
 const BASE = SITE_URL;
 
+/** Safety net: on-demand revalidatePath for /sitemap.xml is flaky on Vercel. */
+export const revalidate = 300;
+
 /** Formats a Date as `2025-08-15T10:05:34+00:00` — Next.js passes strings through as-is. */
 const fmt = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "+00:00");
 

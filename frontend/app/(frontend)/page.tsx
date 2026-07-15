@@ -7,11 +7,14 @@ import { SiteFooter } from "@/components/site-footer";
 import { TrackOnMount } from "@/components/track-on-mount";
 import { LANDING_VIEW } from "@/lib/analytics-events";
 import { getLandingContent } from "@/lib/cms/landing";
+import { SITE_URL } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
 import "@/styles/girlsgirl-ui.css";
 
 const DEFAULT_OG_IMAGE = "/gg_og.png";
+/** Next strips `/` from root via Metadata API; keep explicit trailing slash for SEO. */
+const HOME_CANONICAL = `${SITE_URL}/`;
 
 export const metadata: Metadata = {
   title: "Girl's Girl | The Women-For-Women Home Services Marketplace",
@@ -21,7 +24,6 @@ export const metadata: Metadata = {
     title: "Girl's Girl | The Women-For-Women Home Services Marketplace",
     description:
       "Girl's Girl is a women-for-women home services marketplace: vetted tradeswomen for plumbing, electrical, repairs, cleaning, and moving in San Francisco.",
-    url: "/",
     type: "website",
     images: [DEFAULT_OG_IMAGE],
   },
@@ -32,7 +34,6 @@ export const metadata: Metadata = {
       "Girl's Girl is a women-for-women home services marketplace: vetted tradeswomen for plumbing, electrical, repairs, cleaning, and moving in San Francisco.",
     images: [DEFAULT_OG_IMAGE],
   },
-  alternates: { canonical: "/" },
 };
 
 const jsonLd = {
@@ -187,6 +188,8 @@ export default async function Home() {
 
   return (
     <div className="relative min-h-screen flex flex-col">
+      <link rel="canonical" href={HOME_CANONICAL} />
+      <meta property="og:url" content={HOME_CANONICAL} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
