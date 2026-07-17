@@ -3,6 +3,7 @@ import {
   Droplets,
   Hammer,
   Package,
+  PointerIcon,
   Sparkles,
   Truck,
   Zap,
@@ -71,7 +72,9 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
               Girl&apos;s Girl is a <b>women-centric</b> marketplace that connects San Franciscans
               with pros of every trade: plumbing, electrical,
               handywork, furniture assembly, house cleaning, and moving help.{" "}
-              Most pros on the team are women, some are trans or non-binary. All are top talent in what they do. Our pros come highly recomended by past clients and licensed for their trade. We&apos;ve done the search and the checking for you. Booking opens soon, <b>sign up for the waitlist to get priority bookng for your first year with us.</b>
+              Most pros on the team are women, some are trans or non-binary. All are top talent in what they do. </p>
+              <p className="hero-lt-lead">Our pros come recomended by past clients and licensed for their trade. We&apos;ve done the search and the checking for you. </p>
+              <p className="hero-lt-lead">Booking opens soon, <b>sign up for the waitlist to get priority bookng for your first year with us.</b>
             </p>
             <div className="hero-cta">
               {userSignedIn ? (
@@ -97,7 +100,7 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
                 <CheckIcon /> Hand-picked by the founders
               </span>
               <span>
-                <CheckIcon /> Efficient &amp; a joy to have in your home.
+                <CheckIcon /> Efficient &amp; a joy to have in your home
               </span>
             </div>
           </div>
@@ -215,12 +218,19 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
             </div>
             <div className="intro-body prose">
               <p>
-                Girl&apos;s Girl is a women-centric home services marketplace. We are women-owned, women-run, and women-funded. Our mission is nurturing a women-centric economy, where hiring a woman is an option. 
-
-                On the platform, you don&apos;t just get a great service, you also support the mission:
-                Homeowners hire the people they want to uplift. 
-                Tradespeople lend their high quality services to people for whom it&apos;s more than a maintenance service. It&apos;s about letting someone you don&apos;t know into your home. As a Girl&apos;s Girl, you bring a sense of safety with you to every job, to people who are specifiaclly looking for it. 
-              </p>
+                Girl&apos;s Girl is a women-centric home services marketplace. <b>We are women-owned, women-run, and women-funded.</b> Our mission is nurturing a women-centric economy, where any woman can find exactly what she wants. </p>
+                
+                <p>On the platform, you don&apos;t just get a great service, you also support the mission:</p>
+              <ul>
+                <li><b>Homeowners</b> hire the people they want to uplift.</li>
+                <li>
+                <b>Tradespeople </b> lend their high quality services to people for
+                  whom it&apos;s more than a maintenance service. It&apos;s
+                  about letting someone you don&apos;t know into your home. As
+                  a Girl&apos;s Girl, you bring a sense of safety with you to
+                  every job, to people who are specifically looking for it.
+                </li>
+              </ul>
               <p>
               The name reflects the idea: a girl&apos;s girl is the friend who sides with girls, and that is what you do when you join the platform.
               </p>
@@ -254,7 +264,7 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
           <div className="sec-head">
             <div className="idx">02 / The team</div>
             <h2 className="lbl-title">
-              Six trades, one women-led <em>team</em>
+              Six trades, <p>one women-led <em>team</em></p>
             </h2>
             <p className="lbl-sub">
               From the leak that cannot wait to the flat-pack box that has waited
@@ -327,7 +337,9 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
             </p>
           </div>
           <p className="vet-lead">
-            We asked female homeowners, landlords, and lenders what they look for when ordering a service. The red and green flags they named were the cornerstone of our process. Whether you&apos;re lilving alone and ordering the service for yourself, lending the apartment to a family with kids and sending the tradesperson to that property, or live with roommates, we do what you would do. And then a little extra. 
+            We asked female homeowners, landlords, and lenders what they look for when ordering a service. The red and green flags they named were the cornerstone of our process. </p>
+          <p className="vet-lead"> 
+          Whether you&apos;re lilving alone and ordering the service for yourself, lending the apartment to a family with kids and sending the tradesperson to that property, or live with roommates, we do what you would do. And then a little extra. 
           </p>
           <div className="table-frame">
             <div className="table-cap">
@@ -369,7 +381,7 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
           <p className="vet-note">
             The order matters as much as the list. Identity comes first because
             every later step depends on knowing who we are checking. The
-            interview comes last because by then it is a conversation between
+            interview comes last because by then it is a conversation with
             people who have already proven the hard skills. We evaluate how they communicate, how caring they are about the houses they do the work in, and whether
             they share our values.
           </p>
@@ -384,7 +396,7 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
               Women in trades are like unicorns: you&apos;ve heard of them but you&apos;ve never seen one. 
             </h2>
             <p className="pq-sub">
-              Women in trades are exceptionally qualified, proving themselves over and over to colleagues and clients alike. They keep going because they love their craft. That&apos;s what makes a great professional. At the same time, 60% to 90% of the time, a woman is the one who books the pro and opens the door. Girl&apos;s Girl is made for that woman, because we are that woman. For comfort and respect, we make hiring a woman an option. 
+              Women in trades are exceptionally qualified, proving themselves over and over to colleagues and clients alike. They keep going because they love their craft. That&apos;s what makes a great professional. At the same time, 60% to 90% of the time, a woman is the one who books the pro and opens the door. Girl&apos;s Girl is made for that woman, because we are that woman.
             </p>
           </div>
           <div className="duo pq-follow">

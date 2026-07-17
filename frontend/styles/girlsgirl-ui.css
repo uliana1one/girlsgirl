@@ -2484,7 +2484,7 @@ table.gg tbody tr:hover {
   font-size: 15.5px;
   line-height: 1.7;
   color: rgba(241, 231, 215, 0.74);
-  max-width: 52ch;
+  max-width: 100%;
 }
 .pq-follow {
   margin-top: clamp(40px, 5vw, 60px);
