@@ -68,11 +68,10 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
               The <em>girl&apos;s girl</em> of home services
             </h1>
             <p className="hero-lt-lead">
-              Girl&apos;s Girl is a marketplace that connects San Francisco
-              women with vetted, women-owned trades: plumbing, electrical,
+              Girl&apos;s Girl is a women-centric marketplace that connects San Franciscans
+              with pros of every trade: plumbing, electrical,
               handywork, furniture assembly, house cleaning, and moving help.{" "}
-              <b>Every pro on the roster is a woman.</b> Booking opens soon, and
-              the waitlist is open now.
+              <b>Most pros on the team are women, some are trans or non-binary. All are top talent in what they do. </b> Our pros come highly recomended, with recomendations from past clients and licenses for their trade. We&apos;ve done the search and the checking for you. Booking opens soon, sign up for the waitlist to get <b>priority bookng for your first year with us.</b>
             </p>
             <div className="hero-cta">
               {userSignedIn ? (
@@ -92,13 +91,13 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
             </div>
             <div className="trust-lt">
               <span>
-                <CheckIcon /> 100% women pros
+                <CheckIcon /> Pros you won&apos;t find anywhere else
               </span>
               <span>
-                <CheckIcon /> Video verified
+                <CheckIcon /> Hand-picked by the founders
               </span>
               <span>
-                <CheckIcon /> Safe &amp; supportive
+                <CheckIcon /> Efficient &amp; a joy to have in your home.
               </span>
             </div>
           </div>
@@ -208,41 +207,27 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
             <div className="intro-lead">
               <div className="idx">01 / The idea</div>
               <h2 className="lbl-title">
-                A marketplace where every pro is a <em>woman</em>
+                A marketplace where every pro is a <em>girl&apos;s girl</em>
               </h2>
               <p className="lede">
-                Hire help for your home without a second thought about who is on
-                the other side of the door.
+                Hire help for your home that you&apos;d enjoy having over.
               </p>
             </div>
             <div className="intro-body prose">
               <p>
-                Girl&apos;s Girl is a women-for-women home services marketplace.
-                Clients describe the job, compare vetted tradeswomen with their
-                rates and reviews side by side, and book the one who fits. The
-                name is the promise: a girl&apos;s girl is the friend who looks
-                out for other women, and that is the standard every professional
-                here agrees to before her profile goes live.
+                Girl&apos;s Girl is a women-centric home services marketplace. We are women-owned, women-run, and women-funded. Our mission is nurturing a women-centric economy, where hiring a woman is an option. 
+
+                On the platform, you don&apos;t just get a great service, you also support the mission:
+                Homeowners hire the people they want to uplift. 
+                Tradespeople lend their high quality services to people for whom it&apos;s more than a maintenance service. It&apos;s about letting someone you don&apos;t know into your home. As a Girl&apos;s Girl, you bring a sense of safety with you to every job, to people who are specifiaclly looking for it. 
               </p>
               <p>
-                We are not a lead-generation directory that sells your phone
-                number to five contractors. Every provider on Girl&apos;s Girl
-                runs her own women-owned business, passes the same five-step
-                vetting, and shows her price before you commit. There are no
-                referral markups hidden in your total and no strangers assigned
-                to you by an algorithm. You choose who comes, you see what she
-                charges, and you can book her again by name the next time
-                something breaks.
+              The name reflects the idea: a girl&apos;s girl is the friend who sides with girls, and that is what you do when you join the platform.
               </p>
               <p>
-                The platform exists because the current options quietly fail
-                half their customers. Directories rank whoever pays most. Review
-                sites cannot tell you how it will feel to be alone in your
-                apartment with the person behind the five stars. And asking
-                around for &ldquo;a woman who does this&rdquo; still works
-                mostly by luck. Girl&apos;s Girl replaces the luck with a
-                system: one roster, one vetting bar, and a guarantee about who
-                shows up that no general marketplace can make.
+                We center safety and quality in our services: all pros are people who we&apos;d be happy to have over in our homes, with whom we feel safe and whom we recommend to our friends and family. If you&apos;ve ever invited a friend over just to be there while a contractor is in the house, you&apos;ll have a fundamentally different experience with a Girl&apos;s Girl.  </p>
+              <p>
+                The quality of their services is verified through recommendations from past employers, licenses, ertifications, background checks, and personal interviews with the founders. We say they are top talent and we mean it: it&apos;s impossible to go through the selection process without the highest qualifications.
               </p>
               <p>
                 We are pre-launch and building in the open. Right now you can
@@ -250,8 +235,7 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
                 rates by trade on our{" "}
                 <Link href="/san-francisco">San Francisco hub</Link>, read{" "}
                 <Link href="/about">the story behind the platform</Link>, and
-                join the waitlist so you are first in line the day booking opens
-                in your neighborhood.
+                join the waitlist to get priority booking for your first year with us.
               </p>
               <div className="chip-row">
                 {HOME_IDEA_CHIPS.map((chip) => (
@@ -268,9 +252,9 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
       <section className="sec sec--tint">
         <div className="wrap">
           <div className="sec-head">
-            <div className="idx">02 / The roster</div>
+            <div className="idx">02 / The team</div>
             <h2 className="lbl-title">
-              Six trades, one women-owned <em>roster</em>
+              Six trades, one women-led <em>team</em>
             </h2>
             <p className="lbl-sub">
               From the leak that cannot wait to the flat-pack box that has waited
@@ -300,7 +284,7 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
             </Link>{" "}
             for small repairs,{" "}
             <Link href="/san-francisco/plumber">
-              female plumbers in San Francisco
+              trustworthy plumbers in San Francisco
             </Link>
             ,{" "}
             <Link href="/san-francisco/electrician">
@@ -312,7 +296,7 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
             </Link>
             ,{" "}
             <Link href="/san-francisco/house-cleaning">
-              house cleaning by women
+              house cleaning
             </Link>
             , and{" "}
             <Link href="/san-francisco/movers">local moving help</Link>. Every
@@ -336,20 +320,14 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
           <div className="sec-head">
             <div className="idx">03 / Trust</div>
             <h2 className="lbl-title">
-              Five checks before she ever <em>knocks</em>
+              Five checks we do, so <em>you don&apos;t have to</em>
             </h2>
             <p className="lbl-sub">
-              Vetting is the product. Every application runs the same ledger, in
-              the same order, and a profile that fails any step never goes live.
+              Every application goes through the five steps of evaluation. You only see the people that passed them all. 
             </p>
           </div>
           <p className="vet-lead">
-            Most platforms describe their screening in one reassuring sentence
-            and hope you do not ask what it actually covers. We would rather show
-            you the whole thing. Below is the exact sequence every applicant
-            passes before her profile can appear in your search results, whether
-            she is a licensed plumber or a mover with strong references and a
-            hand truck.
+            We asked female homeowners, landlords, and lenders what they look for when ordering a service. The red and green flags they named were the cornerstone of our process. Whether you&apos;re lilving alone and ordering the service for yourself, lending the apartment to a family with kids and sending the tradesperson to that property, or live with roommates, we do what you would do. And then a little extra. 
           </p>
           <div className="table-frame">
             <div className="table-cap">
@@ -389,21 +367,11 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
             </div>
           </div>
           <p className="vet-note">
-            We publish the checklist because trust should be inspectable, not
-            implied. When you know exactly what was verified before a pro
-            appeared in your results, hiring stops being a leap of faith and
-            becomes a comparison between qualified women. It also keeps us
-            honest: a fixed, public ledger cannot be quietly relaxed when
-            onboarding gets slow.
-          </p>
-          <p className="vet-note">
             The order matters as much as the list. Identity comes first because
-            every later step depends on knowing exactly who we are checking. The
+            every later step depends on knowing who we are checking. The
             interview comes last because by then it is a conversation between
-            people who have already proven the paperwork, about the part no
-            document can show: how she works, how she communicates, and whether
-            she treats a client&apos;s home the way she would want her own
-            treated.
+            people who have already proven the hard skills. We evaluate how they communicate, how caring they are about the houses they do the work in, and whether
+            they share our values.
           </p>
         </div>
       </section>
@@ -411,59 +379,34 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
       <section className="sec">
         <div className="wrap">
           <div className="plumquote">
-            <span className="pq-kick">04 / Why women for women</span>
+            <span className="pq-kick">04 / Why women-centric</span>
             <h2 className="pq-quote">
-              You shouldn&apos;t have to text a friend to sit with you while a
-              stranger fixes your sink.
+              Women in trades are like unicorns: you&apos;ve heard of them but you&apos;ve never seen one. 
             </h2>
             <p className="pq-sub">
-              In most homes a woman is the one who books the pro and opens the
-              door. Girl&apos;s Girl is built around that: comfort, respect, and
-              no second-guessing who&apos;s in your space.
+              Women in trades are exceptionally qualified, proving themselves over and over to colleagues and clients alike. They keep going because they love their craft. That&apos;s what makes a great professional. At the same time, 60% to 90% of the time, a woman is the one who books the pro and opens the door. Girl&apos;s Girl is made for that woman, because we are that woman. For comfort and respect, we make hiring a woman an option. 
             </p>
           </div>
           <div className="duo pq-follow">
             <div className="prose">
               <p>
-                The workarounds women invent for this are so common they barely
+                The workarounds invented before hiring a woman was an option are so common, they barely
                 get named: the friend kept on the phone while a stranger works,
                 the repair scheduled around someone else&apos;s day off, the
-                broken thing quietly lived with for months. They all have a real
+                broken thing quietly lived with for months. They all have a
                 cost. Repairs get deferred until they get expensive, small jobs
-                never get posted at all, and the low hum of hoping for the best
-                is treated as the unavoidable price of having a home. We think it
-                is very avoidable. It just requires building the marketplace
-                around the person who opens the door instead of the person who
-                knocks.
+                never get done at all. All that is treated as either normal or 
+                unavoidable price of having a home, because there&apos;s no option of
+                hiring someone you know you&apos;re comfortable with. We think it
+                is very avoidable. It is in fact so avoidable that we built a business around just how avoidable it is. Turns out, you can turn the orphan crashing machine right off.
               </p>
+              
               <p>
-                The imbalance is stark at both ends of the category, and the
-                numbers above tell it plainly: cleaning is women&apos;s work by
-                the numbers but rarely on women&apos;s terms, while the licensed
-                trades remain among the least female occupations in America even
-                at their record high.{" "}
-                <b>
-                  Girl&apos;s Girl puts both ends under one women-owned roof
-                </b>
-                , so the cleaner, the plumber, and the mover you book all meet
-                the same vetting bar and the same promise about who walks into
-                your home.
-              </p>
-              <p>
-                For tradeswomen, the same gap is an opportunity. Clients who
-                specifically want a woman pro currently have almost no way to
-                find one, so the demand pools with nowhere to go. Our job is to
-                route it to the women who do the work, on{" "}
+                For tradespeople, the same gap is an opportunity. Clients who
+                would otherwise have no way to find someone they&apos;d feel comfortable with
+                come to us. Our job is to connect
+                the two parties, and let the tradespeople do the work, on the{" "}
                 <Link href="/for-tradeswomen">terms they control</Link>.
-              </p>
-              <p>
-                None of this is about suggesting men in the trades do bad work.
-                It is about choice, and about who gets to feel at home in their
-                own home. Plenty of services let you choose by price, by rating,
-                or by how soon someone can come. Until now, almost none let you
-                choose the thing many women weigh first: feeling at ease in your
-                own home while the work gets done. We built the marketplace
-                where that choice is the default, not a special request.
               </p>
             </div>
             <div className="stat-col">
@@ -487,8 +430,7 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
               From request to done in <em>four steps</em>
             </h2>
             <p className="lbl-sub">
-              No phone tag, no mystery totals, and no strangers you did not
-              choose.
+              We are a text away, reply quickly and consistently, get you a quote ahead of time, and you control who comes to your house.
             </p>
           </div>
           <div className="steps steps-4">
@@ -501,12 +443,10 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
             ))}
           </div>
           <p className="vet-note">
-            The reviews are the quiet engine of the whole system. Because every
-            job is booked, completed, and paid on the platform, every review is
-            attached to real work by a verified client. Over time each
-            tradeswoman builds a record that no anonymous star rating can fake,
-            and each client builds a reputation as someone worth working for.
-            Both sides of the marketplace are accountable to the same ledger.
+            The reviews are how we maintain the high quality. Every
+            job is booked, completed, and paid for on the platform. Every review is
+            attached to a specific job by a verified client. Each
+            tradesperson and each client builds a reputation within the platform.
           </p>
         </div>
       </section>
@@ -523,19 +463,15 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
             <p>
               We start where we live: San Francisco first, plus nearby Bay Area
               communities within about 30 minutes of the city. Launching close to
-              home keeps travel short for the tradeswomen and response times fast
-              for you, and it lets us vet in person instead of at a distance. As
-              the roster grows, so does the map.
+              home keeps travel short for the tradespeople and response times fast
+              for clients. As we grow, so will the map.
             </p>
             <p>
-              The 30-minute radius is deliberate. A pro who spends her day on the
-              bridge instead of on the job either raises her price or rushes the
-              work, and neither serves you. Keeping the map tight means the
-              woman you book is genuinely local: she knows the parking situation
-              on your block, the quirks of the housing stock in your
-              neighborhood, and how long a job really takes door to door. When
-              we expand beyond this first map, it will be because the roster
-              there is ready, not because a pin on a coverage page looked good.
+              The 30-minute radius is deliberate. A pro who spends their day on the
+              bridge and not on the job either raises their price or rushes the
+              work, and neither serves anyone. Keeping the map tight means the
+              person you book is focused on what matters. If you are in another area, 
+              shoot us a message and we&apos;ll prioritise areas in demand.
             </p>
           </div>
           <div className="hoods">
@@ -546,8 +482,8 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
             ))}
           </div>
           <p className="hoods-note">
-            Inside the city we cover every neighborhood, from the Mission to the
-            Outer Sunset. See services, rates, and coverage in detail on the{" "}
+            Inside the city we cover every neighborhood, from Mission to
+            Outer Sunset. For details on services, rates, and coverage, see{" "}
             <Link href="/san-francisco">San Francisco hub</Link>.
           </p>
         </div>
@@ -559,7 +495,7 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
             <div>
               <div className="idx">07 / The other side</div>
               <h2 className="lbl-title">
-                For the women who <em>do the work</em>
+                For the people who <em>do the work</em>
               </h2>
               <p className="lbl-sub">
                 Your skills, your schedule, your rates, and clients who asked for
@@ -568,28 +504,19 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
             </div>
             <div className="prose">
               <p>
-                Girl&apos;s Girl brings you steady demand from clients who want a
-                woman pro, so you spend less time hunting for work and more time
-                doing it. Joining is free; we take a small fee per completed job
-                only. You set your own hourly rate or flat project price, pick
+                Girl&apos;s Girl brings you steady demand from clients who want you, specifically. 
+                You spend less time hunting for work and more time
+                doing it, all while contributing to a bigger goal. 
+                From application to the work itself, Girl&apos;s Girl is free for you. 
+                We take a fee per completed job only. You set your own hourly rate or flat project price, pick
                 your jobs and your service area, and build a reputation with
                 reviews from verified clients.
               </p>
               <p>
-                Whether you run an established women-owned business or are
-                building your book after an apprenticeship, the platform works
-                the same way: you stay independent, and we handle the matching,
-                the payments, and the marketing.{" "}
+                Whether you run an established business or are
+                just starting after an apprenticeship, we encourage you to apply.{" "}
                 <Link href="/for-tradeswomen">See how joining works</Link>,
-                including what the vetting involves from your side.
-              </p>
-              <p>
-                One more thing, because tradeswomen ask: yes, your clients will
-                be women too. That changes the texture of the work in ways the
-                women on our early roster bring up unprompted. Fewer doubts about
-                your competence at the door, more repeat bookings from households
-                that are relieved to have found you, and a platform that treats
-                you as the professional you are.
+                including what the vetting involves.
               </p>
             </div>
           </div>
