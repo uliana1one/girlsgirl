@@ -68,10 +68,10 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
               The <em>girl&apos;s girl</em> of home services
             </h1>
             <p className="hero-lt-lead">
-              Girl&apos;s Girl is a women-centric marketplace that connects San Franciscans
+              Girl&apos;s Girl is a <b>women-centric</b> marketplace that connects San Franciscans
               with pros of every trade: plumbing, electrical,
               handywork, furniture assembly, house cleaning, and moving help.{" "}
-              <b>Most pros on the team are women, some are trans or non-binary. All are top talent in what they do. </b> Our pros come highly recomended, with recomendations from past clients and licenses for their trade. We&apos;ve done the search and the checking for you. Booking opens soon, sign up for the waitlist to get <b>priority bookng for your first year with us.</b>
+              Most pros on the team are women, some are trans or non-binary. All are top talent in what they do. Our pros come highly recomended by past clients and licenses for their trade. We&apos;ve done the search and the checking for you. Booking opens soon, <b>sign up for the waitlist to get priority bookng for your first year with us.</b>
             </p>
             <div className="hero-cta">
               {userSignedIn ? (
