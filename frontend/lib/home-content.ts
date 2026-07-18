@@ -15,8 +15,8 @@ export const HOME_IMPACT_STATS = [
     src: "IWPR / BLS, 2024",
   },
   {
-    n: "1 roster",
-    d: "built entirely of women, for women, across all six trades",
+    n: "1 team",
+    d: "built for women, across all six trades",
     src: "Girl's Girl",
   },
 ] as const;
@@ -40,7 +40,7 @@ export const HOME_ROSTER_SERVICES = [
     iconClass: "svc-ic--clay" as const,
   },
   {
-    href: "#waitlist",
+    href: "/san-francisco/electrician",
     title: "Electrical",
     description:
       "Outlets, fixtures, panels, and EV chargers by licensed female electricians. Opening with launch.",
@@ -91,7 +91,7 @@ export const HOME_VETTING_ROWS = [
     idx: "01",
     trade: "Identity",
     scope:
-      "Government ID matched to the applicant and cross-checked against her business records.",
+      "Government ID matched to the applicant and cross-checked against their business records.",
     when: "At application",
   },
   {
@@ -106,7 +106,7 @@ export const HOME_VETTING_ROWS = [
     trade: "License and insurance",
     scope:
       "An active California license and insurance, for the trades that legally require them.",
-    when: "Where her trade requires it",
+    when: "Where their trade requires it",
   },
   {
     idx: "04",
@@ -184,19 +184,19 @@ export const HOME_NEIGHBORHOODS = [
 export const HOME_FAQ = [
   {
     q: "When does booking open?",
-    a: "We are onboarding San Francisco tradeswomen now and open booking trade by trade as each roster is ready. Waitlist members get first access in their area, in the order they joined, before booking opens to the general public in San Francisco.",
+    a: "We are onboarding San Francisco tradespeople now and open booking trade by trade as each roster is ready. Waitlist members get first access in their area, in the order they joined, before booking opens to the general public in San Francisco.",
   },
   {
     q: "Who actually does the work?",
-    a: "Independent, women-owned businesses, not our employees. Each tradeswoman runs her own book, sets her own price, and carries her own license and insurance where her trade requires it. Girl's Girl vets, matches, and handles payment.",
+    a: "Independent, women-owned businesses, not our employees. Each tradesperson runs their own book, sets their own price, and carries their own license and insurance where their trade requires it. Girl's Girl vets, matches, and handles payment.",
   },
   {
     q: "How is pricing set?",
-    a: 'Each pro shows her hourly rate or a flat project price before you book, and nothing is charged until you approve the scope. For typical market rates by trade, see the cost table on the <a href="/san-francisco">San Francisco page</a>.',
+    a: 'Each pro shows their hourly rate or a flat project price before you book, and nothing is charged until you approve the scope. For typical market rates by trade, see the cost table on the <a href="/san-francisco">San Francisco page</a>.',
   },
   {
     q: "What does it cost to join?",
-    a: "Nothing, on either side. The waitlist is free for clients, and joining as a tradeswoman is free too. We earn a small fee per completed job only, so we get paid when the work gets done, not before.",
+    a: "Nothing, on either side. The waitlist is free for clients, and joining as a tradesperson is free too. We earn a small fee per completed job only, so we get paid when the work gets done, not before.",
   },
   {
     q: "Which areas do you cover?",
@@ -204,13 +204,13 @@ export const HOME_FAQ = [
   },
   {
     q: "Can I rebook the same pro?",
-    a: "Yes, that is the point. When you find the plumber or cleaner you trust, you book her directly next time. The marketplace is built for repeat relationships, not one-off dispatches to whoever is nearest.",
+    a: "Yes, that is the point. When you find the plumber or cleaner you trust, you can book them next time. The marketplace is built for repeat relationships.",
   },
 ] as const;
 
 export const HOME_WAITLIST_BENEFITS = [
   "First pick of booking slots when your service opens in your area",
   "A say in what we build next: waitlist replies shape the launch order",
-  "Tradeswomen: early applications are vetted first and launch with the platform",
+  "Tradespeople: early applications are vetted first and launch with the platform",
   "Leave the list anytime with one click",
 ] as const;

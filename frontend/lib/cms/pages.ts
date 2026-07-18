@@ -1,10 +1,14 @@
 import { draftMode } from "next/headers";
+import { unstable_cache } from "next/cache";
 import { cache } from "react";
 
 import { SITE_URL } from "@/lib/site";
 
+import { CMS_SITEMAP_TAG } from "./cache-tags";
 import { cmsUnavailable, getCms } from "./payload";
 import { parseJsonLd, inferCmsPageSchemaType, withPageDates } from "./json-ld";
+
+export { CMS_SITEMAP_TAG } from "./cache-tags";
 
 export interface CmsPage {
   slug: string;
@@ -152,30 +156,40 @@ function normalizeSitemapPriority(value: unknown): number {
   return Math.min(1, Math.max(0, value));
 }
 
+const fetchPublishedPagesForSitemap = unstable_cache(
+  async () => {
+    try {
+      const cms = await getCms();
+      const { docs } = await cms.find({
+        collection: "pages",
+        limit: 500,
+        pagination: false,
+        draft: false,
+        overrideAccess: true,
+        where: { _status: { equals: "published" } },
+      });
+      return docs
+        .map((doc) => ({
+          slug: doc.slug as string,
+          priority: normalizeSitemapPriority(doc.sitemapPriority),
+          updatedAt:
+            (doc.updatedAt as string) ??
+            (doc.publishedAt as string) ??
+            new Date().toISOString(),
+        }))
+        .filter((page) => page.slug && !STATIC_PAGE_ROUTES.has(page.slug));
+    } catch (error) {
+      if (cmsUnavailable(error)) return [];
+      console.error("[cms] pages for sitemap:", error);
+      return [];
+    }
+  },
+  [CMS_SITEMAP_TAG],
+  { tags: [CMS_SITEMAP_TAG], revalidate: 300 },
+);
+
 export const getPublishedPagesForSitemap = cache(async () => {
-  try {
-    const cms = await getCms();
-    const { docs } = await cms.find({
-      collection: "pages",
-      limit: 500,
-      pagination: false,
-      where: { _status: { equals: "published" } },
-    });
-    return docs
-      .map((doc) => ({
-        slug: doc.slug as string,
-        priority: normalizeSitemapPriority(doc.sitemapPriority),
-        updatedAt:
-          (doc.updatedAt as string) ??
-          (doc.publishedAt as string) ??
-          new Date().toISOString(),
-      }))
-      .filter((page) => page.slug && !STATIC_PAGE_ROUTES.has(page.slug));
-  } catch (error) {
-    if (cmsUnavailable(error)) return [];
-    console.error("[cms] pages for sitemap:", error);
-    return [];
-  }
+  return fetchPublishedPagesForSitemap();
 });
 
 export const getCmsPageSlugs = cache(async (): Promise<string[]> => {

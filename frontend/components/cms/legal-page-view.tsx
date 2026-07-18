@@ -1,7 +1,7 @@
 import type { User } from "@supabase/supabase-js";
 
 import { Breadcrumb, type BreadcrumbItem } from "@/components/breadcrumb";
-import { CmsRichHtml } from "@/components/cms/cms-rich-html";
+import { CmsRichContent } from "@/components/cms/cms-rich-content";
 import { JsonLdScript } from "@/components/cms/json-ld-script";
 import { NavbarWrapper } from "@/components/navbar-wrapper";
 import { SiteFooter } from "@/components/site-footer";
@@ -10,6 +10,7 @@ import {
   buildPageJsonLd,
   type CmsPage,
 } from "@/lib/cms/pages";
+import { getLandingContent } from "@/lib/cms/landing";
 
 interface LegalPageViewProps {
   user: User | null;
@@ -52,11 +53,12 @@ function breadcrumbItemsForPage(page: CmsPage): BreadcrumbItem[] {
   });
 }
 
-export function LegalPageView({
+export async function LegalPageView({
   user,
   page,
   isDraftPreview = false,
 }: LegalPageViewProps) {
+  const landing = await getLandingContent();
   const rich = isRichCmsPage(page);
   const authorPage =
     page.slug.startsWith("authors/") || page.html.includes("author-page");
@@ -88,11 +90,16 @@ export function LegalPageView({
               <Breadcrumb items={breadcrumbItemsForPage(page)} />
             </div>
           </div>
-          <CmsRichHtml
+          <CmsRichContent
             html={bodyHtml}
             className={`cms-rich-html gg-page${
               authorPage ? " author-page" : ""
             }`}
+            userSignedIn={Boolean(user)}
+            waitlistServices={landing.services.map((service) => ({
+              id: service.id,
+              label: service.label,
+            }))}
           />
         </div>
       ) : (

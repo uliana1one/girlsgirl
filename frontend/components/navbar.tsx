@@ -8,6 +8,7 @@ import { User } from "@supabase/supabase-js";
 import { LogOut, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { LANDING_NAV_LINKS } from "@/lib/landing-content";
+import { SITE_NAME } from "@/lib/site";
 
 interface NavLink {
   href: string;
@@ -36,11 +37,11 @@ export function Navbar({ user, navLinks = LANDING_NAV_LINKS }: NavbarProps) {
           <Link
             href="/"
             className="flex items-center shrink-0"
-            aria-label="Girl's Girl home"
+            aria-label={`${SITE_NAME} home`}
           >
             <Image
               src="/logo.svg"
-              alt="Girl's Girl"
+              alt={SITE_NAME}
               width={1013}
               height={247}
               priority

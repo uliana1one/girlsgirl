@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 
 import { getLandingContent } from "@/lib/cms/landing";
+import { SITE_NAME } from "@/lib/site";
 
 export async function SiteFooter() {
   const landing = await getLandingContent();
@@ -14,11 +15,11 @@ export async function SiteFooter() {
             <Link
               href="/"
               className="flex items-center mb-3 shrink-0"
-              aria-label="Girl's Girl home"
+              aria-label={`${SITE_NAME} home`}
             >
               <Image
                 src="/logo.svg"
-                alt="Girl's Girl"
+                alt={SITE_NAME}
                 width={1013}
                 height={247}
                 className="h-8 w-auto"
@@ -87,8 +88,7 @@ export async function SiteFooter() {
 
         <div className="flex flex-wrap items-center pt-6 border-t border-border gap-3 text-xs text-muted-foreground">
           <span>
-            © 2026 Girl&apos;s Girl • San Francisco, CA Built for women, by
-            women.
+            © 2026 {SITE_NAME} • San Francisco, CA Built for women, by women.
           </span>
         </div>
       </div>

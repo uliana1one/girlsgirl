@@ -32,3 +32,6 @@ function resolveSiteUrl(): string {
 export const SITE_URL = resolveSiteUrl()
 
 export const SITE_DOMAIN = new URL(SITE_URL).hostname
+
+/** Brand display name — typographic apostrophe (U+2019), not ASCII U+0027. */
+export const SITE_NAME = "Girl\u2019s Girl"

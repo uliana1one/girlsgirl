@@ -222,6 +222,9 @@ export interface Page {
    */
   publishedAt?: string | null;
   createdAt: string;
+  /**
+   * Embed live React widgets with an empty element. Full section: <div data-gg-component="waitlist"></div>. Inside a dark CTA block, replace the fake email input with <div data-gg-component="waitlist-form"></div>.
+   */
   html: string;
   /**
    * Optional schema.org JSON object (without <script> tags). Paste @graph blocks for ProfilePage, Article, FAQPage, etc.

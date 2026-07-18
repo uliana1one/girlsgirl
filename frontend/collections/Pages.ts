@@ -1,8 +1,20 @@
 import type { CollectionConfig } from "payload";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 import { cmsPagePreviewUrl } from "@/lib/cms/preview";
 import { isLoggedIn, publishedPageRead } from "@/lib/cms/payload-access";
+import { CMS_SITEMAP_TAG } from "@/lib/cms/cache-tags";
+
+function revalidatePublishedPage(slug: string | null | undefined) {
+  revalidateTag(CMS_SITEMAP_TAG, "max");
+  // Next/Vercel sometimes miss one of these for app/sitemap.ts
+  revalidatePath("/sitemap.xml");
+  revalidatePath("/sitemap");
+  if (slug) {
+    revalidatePath(`/${slug}`);
+    revalidatePath(`/${slug}`, "page");
+  }
+}
 
 export const Pages: CollectionConfig = {
   slug: "pages",
@@ -126,6 +138,10 @@ export const Pages: CollectionConfig = {
       type: "textarea",
       required: true,
       label: "Body (HTML)",
+      admin: {
+        description:
+          'Embed live React widgets with an empty element. Full section: <div data-gg-component="waitlist"></div>. Inside a dark CTA block, replace the fake email input with <div data-gg-component="waitlist-form"></div>.',
+      },
     },
     {
       name: "jsonLd",
@@ -175,7 +191,7 @@ export const Pages: CollectionConfig = {
         const wasPublished = previousDoc?._status === "published";
 
         if (isPublished || wasPublished) {
-          revalidatePath("/sitemap.xml");
+          revalidatePublishedPage(doc?.slug as string | undefined);
         }
 
         return doc;
@@ -184,7 +200,7 @@ export const Pages: CollectionConfig = {
     afterDelete: [
       ({ doc }) => {
         if (doc?._status === "published") {
-          revalidatePath("/sitemap.xml");
+          revalidatePublishedPage(doc?.slug as string | undefined);
         }
 
         return doc;

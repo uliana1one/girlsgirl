@@ -1,4 +1,4 @@
-import { SITE_URL } from "@/lib/site";
+import { SITE_NAME, SITE_URL } from "@/lib/site";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
@@ -14,7 +14,7 @@ interface BreadcrumbProps {
 export function Breadcrumb({ items }: BreadcrumbProps) {
   const base = SITE_URL;
   const allItems: BreadcrumbItem[] = [
-    { label: "Girl's Girl", href: "/" },
+    { label: SITE_NAME, href: "/" },
     ...items,
   ];
 
