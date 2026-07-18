@@ -73,8 +73,8 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
               with pros of every trade: plumbing, electrical,
               handywork, furniture assembly, house cleaning, and moving help.{" "}
               Most pros on the team are women, some are trans or non-binary. All are top talent in what they do. </p>
-              <p className="hero-lt-lead">Our pros come recomended by past clients and licensed for their trade. We&apos;ve done the search and the checking for you. </p>
-              <p className="hero-lt-lead">Booking opens soon, <b>sign up for the waitlist to get priority bookng for your first year with us.</b>
+              <p className="hero-lt-lead">Our pros come recommended by past clients and licensed for their trade. We&apos;ve done the search and the checking for you. </p>
+              <p className="hero-lt-lead">Booking opens soon, <b>sign up for the waitlist to get priority booking for your first year with us.</b>
             </p>
             <div className="hero-cta">
               {userSignedIn ? (
@@ -339,7 +339,7 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
           <p className="vet-lead">
             We asked female homeowners, landlords, and lenders what they look for when ordering a service. The red and green flags they named were the cornerstone of our process. </p>
           <p className="vet-lead"> 
-          Whether you&apos;re lilving alone and ordering the service for yourself, lending the apartment to a family with kids and sending the tradesperson to that property, or live with roommates, we do what you would do. And then a little extra. 
+          Whether you&apos;re living alone and ordering the service for yourself, lending the apartment to a family with kids and sending the tradesperson to that property, or live with roommates, we do what you would do. And then a little extra. 
           </p>
           <div className="table-frame">
             <div className="table-cap">
