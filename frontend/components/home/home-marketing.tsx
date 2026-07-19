@@ -72,7 +72,7 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
               Girl&apos;s Girl is a <b>women-centric</b> marketplace that connects San Franciscans
               with pros of every trade: plumbing, electrical,
               handywork, furniture assembly, house cleaning, and moving help.{" "}
-              Most pros on the team are women, some are trans or non-binary. All are <b>top talent</b>in what they do. </p>
+              Most pros on the team are women, some are trans or non-binary. All are <b>top talent</b> in what they do. </p>
               <p className="hero-lt-lead">Our pros come recommended by past clients and licensed for their trade. We&apos;ve done the search for you. </p>
               <p className="hero-lt-lead">Booking opens soon, <b>sign up for the waitlist to get priority booking for your first year with us.</b>
             </p>
