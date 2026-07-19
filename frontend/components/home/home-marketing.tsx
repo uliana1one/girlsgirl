@@ -72,8 +72,8 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
               Girl&apos;s Girl is a <b>women-centric</b> marketplace that connects San Franciscans
               with pros of every trade: plumbing, electrical,
               handywork, furniture assembly, house cleaning, and moving help.{" "}
-              Most pros on the team are women, some are trans or non-binary. All are top talent in what they do. </p>
-              <p className="hero-lt-lead">Our pros come recommended by past clients and licensed for their trade. We&apos;ve done the search and the checking for you. </p>
+              Most pros on the team are women, some are trans or non-binary. All are <b>top talent</b>in what they do. </p>
+              <p className="hero-lt-lead">Our pros come recommended by past clients and licensed for their trade. We&apos;ve done the search for you. </p>
               <p className="hero-lt-lead">Booking opens soon, <b>sign up for the waitlist to get priority booking for your first year with us.</b>
             </p>
             <div className="hero-cta">
@@ -225,14 +225,13 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
                 <li><b>Homeowners</b> hire the people they want to uplift.</li>
                 <li>
                 <b>Tradespeople </b> lend their high quality services to people for
-                  whom it&apos;s more than a maintenance service. It&apos;s
-                  about letting someone you don&apos;t know into your home. As
+                  whom it&apos;s more than a maintenance job. As
                   a Girl&apos;s Girl, you bring a sense of safety with you to
-                  every job, to people who are specifically looking for it.
+                  every job, to people who are actively looking for it.
                 </li>
               </ul>
               <p>
-              The name reflects the idea: a girl&apos;s girl is the friend who sides with girls, and that is what you do when you join the platform.
+              The name reflects the idea: a girl&apos;s girl is the friend who sides with girls, and that is what you do when you join the platform. The term is gender-neutral. 
               </p>
               <p>
                 We center safety and quality in our services: all pros are people who we&apos;d be happy to have over in our homes, with whom we feel safe and whom we recommend to our friends and family. If you&apos;ve ever invited a friend over just to be there while a contractor is in the house, you&apos;ll have a fundamentally different experience with a Girl&apos;s Girl.  </p>
@@ -337,7 +336,7 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
             </p>
           </div>
           <p className="vet-lead">
-            We asked female homeowners, landlords, and lenders what they look for when ordering a service. The red and green flags they named were the cornerstone of our process. </p>
+            We asked homeowners, landlords, and lenders what they look for when ordering a service. The red and green flags they named were the cornerstone of our process. </p>
           <p className="vet-lead"> 
           Whether you&apos;re living alone and ordering the service for yourself, lending the apartment to a family with kids and sending the tradesperson to that property, or live with roommates, we do what you would do. And then a little extra. 
           </p>
@@ -396,7 +395,7 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
               Women in trades are like unicorns: you&apos;ve heard of them but you&apos;ve never seen one. 
             </h2>
             <p className="pq-sub">
-              Women in trades are exceptionally qualified, proving themselves over and over to colleagues and clients alike. They keep going because they love their craft. That&apos;s what makes a great professional. At the same time, 60% to 90% of the time, a woman is the one who books the pro and opens the door. Girl&apos;s Girl is made for that woman, because we are that woman.
+              Women in trades are exceptionally qualified, proving themselves over and over to colleagues and clients alike. They keep going because they love their craft. That&apos;s what makes a great professional. As a homeowner, you feel safer letting a woman into your house, too. Yet, they are impossible to find.
             </p>
           </div>
           <div className="duo pq-follow">
@@ -473,9 +472,9 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
           </div>
           <div className="prose cover-lede">
             <p>
-              We start where we live: San Francisco first, plus nearby Bay Area
-              communities within about 30 minutes of the city. Launching close to
-              home keeps travel short for the tradespeople and response times fast
+              We start where we live: San Francisco first, plus the Bay Area
+               within about 30 minutes of the city. Launching close to
+              home keeps travel short for the tradespeople and response times short
               for clients. As we grow, so will the map.
             </p>
             <p>
@@ -483,7 +482,7 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
               bridge and not on the job either raises their price or rushes the
               work, and neither serves anyone. Keeping the map tight means the
               person you book is focused on what matters. If you are in another area, 
-              shoot us a message and we&apos;ll prioritise areas in demand.
+              shoot us a message. We prioritise areas in demand for expansion.
             </p>
           </div>
           <div className="hoods">
@@ -519,6 +518,8 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
                 Girl&apos;s Girl brings you steady demand from clients who want you, specifically. 
                 You spend less time hunting for work and more time
                 doing it, all while contributing to a bigger goal. 
+                </p> 
+                <p>
                 From application to the work itself, Girl&apos;s Girl is free for you. 
                 We take a fee per completed job only. You set your own hourly rate or flat project price, pick
                 your jobs and your service area, and build a reputation with
@@ -527,8 +528,7 @@ export function HomeMarketing({ userSignedIn }: HomeMarketingProps) {
               <p>
                 Whether you run an established business or are
                 just starting after an apprenticeship, we encourage you to apply.{" "}
-                <Link href="/for-tradeswomen">See how joining works</Link>,
-                including what the vetting involves.
+                <Link href="/for-tradeswomen">How to become a Girl's Girl</Link>,
               </p>
             </div>
           </div>
